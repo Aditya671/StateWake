@@ -1,5 +1,9 @@
 "use client";
 
+import { technicalLabel } from "@/lib/semantics/state";
+
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -94,7 +98,7 @@ export function CaptureHealthPanel() {
         title: "Stage",
         dataIndex: "stage",
         key: "stage",
-        render: (value: string) => <Typography.Text className="sw-machine">{value}</Typography.Text>,
+        render: (value: string) => <Typography.Text title={value}>{technicalLabel(value)}</Typography.Text>,
       },
       {
         title: "Error type",
@@ -122,18 +126,14 @@ export function CaptureHealthPanel() {
       <Alert
         type={error.code === "CAPTURE_FAILURE_SOURCE_NOT_CONFIGURED" ? "warning" : "error"}
         showIcon
-        message={
-          error.code === "CAPTURE_FAILURE_SOURCE_NOT_CONFIGURED"
-            ? "Capture failure journal is not configured"
-            : "Capture health evidence is unavailable"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
   if (view === null) return <Empty description="No capture failure-journal view is available." />;
 
-  const stageOptions = view.aggregates.by_stage.map((item) => ({ value: item.stage, label: `${item.stage} (${item.count})` }));
+  const stageOptions = view.aggregates.by_stage.map((item) => ({ value: item.stage, label: `${technicalLabel(item.stage)} (${item.count})` }));
   const errorOptions = view.aggregates.by_error_type.map((item) => ({ value: item.error_type, label: `${item.error_type} (${item.count})` }));
   const noRecordedFailures = view.observations.recorded_failure_count === 0;
 
@@ -155,27 +155,27 @@ export function CaptureHealthPanel() {
           <Card className="sw-card" size="small"><Statistic title="Recorded failures" value={view.observations.recorded_failure_count} /></Card>
         </Col>
         <Col xs={24} md={8}>
-          <Card className="sw-card" size="small"><Statistic title="Distinct stages" value={view.observations.distinct_stage_count} /></Card>
+          <Card className="sw-card" size="small"><Statistic title="Collection stages" value={view.observations.distinct_stage_count} /></Card>
         </Col>
         <Col xs={24} md={8}>
-          <Card className="sw-card" size="small"><Statistic title="Journal bytes" value={view.source.journal_bytes} /></Card>
+          <Card className="sw-card" size="small"><Statistic title="Journal size (bytes)" value={view.source.journal_bytes} /></Card>
         </Col>
       </Row>
 
-      <Card className="sw-card" size="small" title="Journal boundary">
+      <Card className="sw-card" size="small" title="Journal information">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Journal file observed">{view.source.journal_exists ? "yes" : "not created"}</Descriptions.Item>
-          <Descriptions.Item label="Read limit bytes">{view.source.read_limit_bytes}</Descriptions.Item>
-          <Descriptions.Item label="Declared runtime capacity">
+          <Descriptions.Item label="Maximum data read (bytes)">{view.source.read_limit_bytes}</Descriptions.Item>
+          <Descriptions.Item label="Configured journal capacity">
             {view.source.declared_capacity_bytes ?? "not declared to the read API"}
           </Descriptions.Item>
-          <Descriptions.Item label="Declared capacity state">{view.source.declared_capacity_state}</Descriptions.Item>
+          <Descriptions.Item label="Recorded capacity status">{view.source.declared_capacity_state}</Descriptions.Item>
           <Descriptions.Item label="Timestamps available">no</Descriptions.Item>
-          <Descriptions.Item label="Workspace durability inferred">no</Descriptions.Item>
+          <Descriptions.Item label="Durable storage established">no</Descriptions.Item>
         </Descriptions>
       </Card>
 
-      <Card className="sw-card" size="small" title="Failure investigation">
+      <Card className="sw-card" size="small" title="Find recorded failures">
         <Form<CaptureFilters>
           form={form}
           layout={screens.md ? "inline" : "vertical"}
@@ -218,7 +218,7 @@ export function CaptureHealthPanel() {
                   <Space direction="vertical" size={6}>
                     <Tag>{item.error_type}</Tag>
                     <Typography.Text strong className="sw-machine">{item.stage}</Typography.Text>
-                    <Typography.Text type="secondary">Recorded sequence {item.sequence}</Typography.Text>
+                    <Typography.Text type="secondary">Record order {item.sequence}</Typography.Text>
                     <Button type="link" style={{ paddingInline: 0 }} onClick={() => setSelected(item)}>Details</Button>
                   </Space>
                 </Card>
@@ -246,7 +246,7 @@ export function CaptureHealthPanel() {
         <Col xs={24} lg={12}>
           <Card className="sw-card" size="small" title="Failures by stage">
             {view.aggregates.by_stage.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} /> : (
-              <Table rowKey="stage" size="small" pagination={false} dataSource={view.aggregates.by_stage} columns={[{ title: "Stage", dataIndex: "stage", key: "stage" }, { title: "Count", dataIndex: "count", key: "count", width: 90 }]} />
+              <Table rowKey="stage" size="small" pagination={false} dataSource={view.aggregates.by_stage} columns={[{ title: "Stage", dataIndex: "stage", key: "stage", render: (value: string) => technicalLabel(value) }, { title: "Count", dataIndex: "count", key: "count", width: 90 }]} />
             )}
           </Card>
         </Col>
@@ -259,16 +259,16 @@ export function CaptureHealthPanel() {
         </Col>
       </Row>
 
-      <Card className="sw-card" size="small" title="Selected recorded failure">
+      <Card className="sw-card" size="small" title="Failure details">
         {selected === null ? (
-          <Typography.Text type="secondary">Select a recorded failure to inspect the exact privacy-safe journal fields.</Typography.Text>
+          <Typography.Text type="secondary">Select a failure to see the recorded stage and error type.</Typography.Text>
         ) : (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Sequence">{selected.sequence}</Descriptions.Item>
             <Descriptions.Item label="Error type">{selected.error_type}</Descriptions.Item>
-            <Descriptions.Item label="Stage" span={2}><span className="sw-machine">{selected.stage}</span></Descriptions.Item>
-            <Descriptions.Item label="Timestamp">not recorded by canonical journal</Descriptions.Item>
-            <Descriptions.Item label="Raw error message">intentionally not persisted</Descriptions.Item>
+            <Descriptions.Item label="Stage" span={2}><span>{technicalLabel(selected.stage)} <Typography.Text type="secondary">({selected.stage})</Typography.Text></span></Descriptions.Item>
+            <Descriptions.Item label="Timestamp">Not recorded by the journal</Descriptions.Item>
+            <Descriptions.Item label="Raw error message">Not stored</Descriptions.Item>
           </Descriptions>
         )}
       </Card>

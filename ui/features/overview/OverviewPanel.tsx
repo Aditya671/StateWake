@@ -1,8 +1,9 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import { Alert, Card, Empty, List, Skeleton, Space, Typography } from "antd";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { StateFacet } from "@/components/StateFacet";
 import { StateMetricCard } from "@/components/cards/StateWakeCards";
 import { getOverview } from "@/lib/api/client";
@@ -10,7 +11,6 @@ import type { OverviewProjection } from "@/lib/api/dto";
 import { StateWakeApiError } from "@/lib/api/errors";
 
 export function OverviewPanel() {
-  const router = useRouter();
   const [overview, setOverview] = useState<OverviewProjection | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export function OverviewPanel() {
         if (controller.signal.aborted) return;
         setError(
           caught instanceof StateWakeApiError
-            ? caught.message
+            ? presentError(caught).description
             : "The StateWake overview could not be loaded.",
         );
       })
@@ -45,7 +45,7 @@ export function OverviewPanel() {
         type="warning"
         showIcon
         message="Workspace overview unavailable"
-        description={`${error} Claim lookup remains available and no dashboard values are fabricated.`}
+        description={`${error} You can still open a report by its ID. Dashboard totals are unavailable.`}
       />
     );
   }
@@ -58,17 +58,17 @@ export function OverviewPanel() {
         <StateMetricCard
           label="Reports evaluated"
           value={metric.reports_evaluated}
-          helper={`Denominator: ${overview.scope.denominator} report records`}
+          helper={`Based on ${overview.scope.denominator} recorded reports`}
           tone="info"
         />
         <StateMetricCard
-          label="Human decisions pending"
+          label="Reports needing human decisions"
           value={metric.human_decisions_pending}
-          helper="Recorded approval/human-decision fields only"
+          helper="Based on recorded approval and decision fields"
           tone="warning"
         />
         <StateMetricCard
-          label="Missing evidence"
+          label="Reports missing evidence"
           value={metric.reports_missing_evidence}
           helper="Reports with one or more missing evidence entries"
           tone="danger"
@@ -76,7 +76,7 @@ export function OverviewPanel() {
         <StateMetricCard
           label="Verified reports"
           value={metric.verified_reports}
-          helper="Recorded verified=true; not publication authorization"
+          helper="Recorded as verified; approval is separate"
           tone="success"
         />
       </div>
@@ -85,7 +85,7 @@ export function OverviewPanel() {
         {overview.recent_reports.length === 0 ? (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="No canonical verification reports are present in this workspace"
+            description="No reports found in this workspace"
           />
         ) : (
           <List
@@ -93,10 +93,10 @@ export function OverviewPanel() {
             renderItem={(item) => (
               <List.Item
                 className="sw-recent-report"
-                onClick={() => router.push(`/claims/${item.record_id}`)}
+                
               >
                 <div className="sw-recent-main">
-                  <Typography.Text strong>{item.claim}</Typography.Text>
+                  <a href={`/claims/${item.record_id}`}>{item.claim}</a>
                   <Typography.Text type="secondary" className="mono sw-machine">
                     {item.candidate.id}
                   </Typography.Text>

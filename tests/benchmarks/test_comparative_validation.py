@@ -113,3 +113,19 @@ def test_report_timestamp_rejects_naive_datetime() -> None:
         assert "timezone-aware" in str(exc)
     else:
         raise AssertionError("naive timestamp should be rejected")
+
+
+def test_paired_study_exercises_all_faults_and_real_comparator_checks() -> None:
+    study = run_comparative_validation_study()
+    assert study.study_id.startswith("paired-v2-")
+    assert {fault for case in study.cases for fault in case.injected_faults} == {
+        fault.kind for fault in study.faults
+    }
+    metrics = {metric.baseline: metric for metric in study.metrics}
+    assert metrics["conventional_logs"].detected_fault_count == 1
+    assert metrics["structured_traces"].detected_fault_count == 2
+    assert metrics["statewake_full"].detected_fault_count == 13
+    assert all(case.executed_checks for case in study.cases)
+    assert all(
+        not case.observed_alerts for case in study.cases if not case.injected_faults
+    )

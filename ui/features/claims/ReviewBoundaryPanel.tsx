@@ -1,5 +1,10 @@
 "use client";
 
+import { technicalLabel } from "@/lib/semantics/state";
+
+import { retrievedCount } from "@/lib/semantics/state";
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -70,8 +75,8 @@ const CATEGORY_OPTIONS: { label: string; value: ReviewCategory }[] = [
 ];
 
 function errorMessage(error: unknown): string {
-  if (error instanceof StateWakeApiError) return error.message;
-  if (error instanceof Error) return error.message;
+  if (error instanceof StateWakeApiError) return presentError(error).description;
+  if (error instanceof Error) return presentError(error).description;
   return "Human review service request failed";
 }
 
@@ -84,7 +89,7 @@ function assertSameBasis(
     target.report_digest !== detail.report_digest ||
     target.candidate_digest !== detail.summary.candidate.digest
   ) {
-    throw new Error(`${kind} basis does not match this verification report`);
+    throw new StateWakeApiError(`${kind} basis does not match this verification report`, "conflict", "REPORT_BASIS_MISMATCH", null, false);
   }
 }
 
@@ -96,6 +101,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
   const [capabilities, setCapabilities] = useState<ReviewCapabilities | null>(null);
   const [thread, setThread] = useState<ReviewThread | null>(null);
   const [approvalThread, setApprovalThread] = useState<HumanApprovalThread | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [approvalError, setApprovalError] = useState<string | null>(null);
@@ -115,20 +121,34 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
   const lifecycleIdempotencyKey = useRef<string | null>(null);
 
   async function loadReviewState(signal?: AbortSignal): Promise<void> {
-    const nextCapabilities = await getReviewCapabilities(signal);
-    const nextThread = await getReviewThread(detail.source.record_id, signal);
-    assertSameBasis(detail, nextThread.target, "Review thread");
+    setReviewLoading(true);
+    try {
+      const nextCapabilities = await getReviewCapabilities(signal);
+      const nextThread = await getReviewThread(detail.source.record_id, signal);
+      assertSameBasis(detail, nextThread.target, "Review thread");
 
-    let nextApprovalThread: HumanApprovalThread | null = null;
-    if (nextCapabilities.features.approval_read) {
-      nextApprovalThread = await getHumanApprovals(detail.source.record_id, signal);
-      assertSameBasis(detail, nextApprovalThread.target, "Approval evidence");
+      let nextApprovalThread: HumanApprovalThread | null = null;
+      if (nextCapabilities.features.approval_read) {
+        nextApprovalThread = await getHumanApprovals(detail.source.record_id, signal);
+        assertSameBasis(detail, nextApprovalThread.target, "Approval evidence");
+      }
+
+      if (signal?.aborted) return;
+      setCapabilities(nextCapabilities);
+      setThread(nextThread);
+      setApprovalThread(nextApprovalThread);
+      setLoadError(null);
+    } catch (error) {
+      if (!signal?.aborted) {
+        setCapabilities(null);
+        setThread(null);
+        setApprovalThread(null);
+        setLoadError(errorMessage(error));
+      }
+      throw error;
+    } finally {
+      if (!signal?.aborted) setReviewLoading(false);
     }
-
-    setCapabilities(nextCapabilities);
-    setThread(nextThread);
-    setApprovalThread(nextApprovalThread);
-    setLoadError(null);
   }
 
   useEffect(() => {
@@ -140,7 +160,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
   }, [detail.source.record_id, detail.report_digest, detail.summary.candidate.digest]);
 
   async function submitReview(values: ReviewFormValues): Promise<void> {
-    if (!capabilities?.features.review_write) return;
+    if (reviewLoading || !capabilities?.features.review_write) return;
     setSubmitting(true);
     setSubmitError(null);
     setNotice(null);
@@ -168,8 +188,8 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
       );
       setNotice(
         result.created
-          ? "Review statement recorded against this exact report basis."
-          : "The previous idempotent review result was returned; no duplicate was created.",
+          ? "Review note saved for this report."
+          : "This review note was already saved. No duplicate was added.",
       );
       reviewForm.resetFields();
       reviewIdempotencyKey.current = null;
@@ -182,7 +202,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
   }
 
   async function submitApproval(values: ApprovalFormValues): Promise<void> {
-    if (!capabilities?.features.approval_write || !approvalThread) return;
+    if (reviewLoading || !capabilities?.features.approval_write || !approvalThread || values.confirmed !== true) return;
     setApproving(true);
     setApprovalError(null);
     setApprovalNotice(null);
@@ -203,8 +223,8 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
       );
       setApprovalNotice(
         result.created
-          ? "Canonical HumanApprovalContract evidence was recorded for the configured action and scope."
-          : "The previous idempotent approval result was returned; no duplicate approval was created.",
+          ? "Approval recorded for the action and scope shown."
+          : "This approval was already recorded. No duplicate was added.",
       );
       approvalForm.resetFields();
       approvalIdempotencyKey.current = null;
@@ -217,7 +237,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
   }
 
   async function submitApprovalLifecycle(values: ApprovalLifecycleFormValues): Promise<void> {
-    if (!lifecycleTarget || !approvalThread || !capabilities) return;
+    if (reviewLoading || !lifecycleTarget || !approvalThread || !capabilities || values.confirmed !== true) return;
     const featureAllowed =
       lifecycleTarget.action === "revoke"
         ? capabilities.features.approval_revoke
@@ -253,9 +273,9 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
       setLifecycleNotice(
         result.created
           ? lifecycleTarget.action === "revoke"
-            ? "Canonical revocation evidence was recorded. The historical approval remains auditable but is no longer effective."
-            : "A canonical replacement approval was recorded. The predecessor remains auditable as superseded history."
-          : "The previous idempotent lifecycle result was returned; no duplicate evidence was created.",
+            ? "Approval revoked. The original remains in the audit history and is no longer active."
+            : "Replacement approval recorded. The previous approval remains in the audit history."
+          : "This change was already saved. No duplicate was added.",
       );
       lifecycleForm.resetFields();
       lifecycleIdempotencyKey.current = null;
@@ -281,30 +301,31 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
       <Alert
         type="info"
         showIcon
-        message="Review and approval are separate authorities"
-        description="Review statements preserve human reasoning. Human approval, when explicitly configured, is recorded as canonical HumanApprovalContract evidence for one exact report digest, action, and scope. Neither operation rewrites the machine verification report or publishes a release."
+        message="Reviews and approvals are separate"
+        description="Review notes record human reasoning. Approval applies only to the exact report, action and scope shown. Neither changes the verification report or publishes a release."
       />
 
+      {[notice, approvalNotice, lifecycleNotice].filter((value): value is string => value !== null).map((value) => <Alert key={value} type="success" showIcon message={value} />)}
       <div className="sw-overview-grid">
         <StateMetricCard
-          label="Review statements"
-          value={thread?.items.length ?? 0}
-          helper="Append-only statements for this exact report basis"
+          label="Review notes"
+          value={retrievedCount(reviewLoading ? null : thread?.items)}
+          helper="Saved notes for this exact report; previous notes are retained"
           tone="info"
         />
         <StateMetricCard
           label="Active approvals"
-          value={activeApprovalItems.length}
-          helper={`${approvalThread?.items.length ?? 0} canonical approval record(s) retained as lifecycle history`}
-          tone={approvalAlreadyRecorded ? "success" : approvalRequired ? "warning" : "neutral"}
+          value={!reviewLoading && approvalThread ? activeApprovalItems.length : "—"}
+          helper={reviewLoading ? "Loading approval records" : approvalThread ? `${approvalThread.items.length} approval records retained in history` : "Approval records not available"}
+          tone={reviewLoading ? "neutral" : approvalAlreadyRecorded ? "success" : approvalRequired ? "warning" : "neutral"}
         />
         <StateStatusCard
           title="Recorded human decision"
           value={human.approval_status}
-          description="This is the immutable verification report state; later approval evidence does not rewrite it."
-          eyebrow="Report authority"
+          description="This is the original report status. Later approvals are recorded separately."
+          eyebrow="Original report"
         />
-        {capabilities ? (
+        {!reviewLoading && capabilities ? (
           <StateIdentityCard
             label="Authenticated reviewer"
             value={capabilities.actor.identity_ref}
@@ -312,16 +333,16 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
           />
         ) : (
           <StateMetricCard
-            label="Secured review service"
-            value="Unavailable"
-            helper="Report inspection remains available without inventing reviewer identity"
+            label="Review service"
+            value={reviewLoading ? "Loading…" : "Unavailable"}
+            helper="You can still inspect the report. Reviewer identity is not available."
             tone="warning"
           />
         )}
       </div>
 
       {human.required_actions.length > 0 ? (
-        <Card bordered={false} className="sw-panel-card" title="Required human actions recorded by the report">
+        <Card bordered={false} className="sw-panel-card" title="Actions required by this report">
           <List
             size="small"
             dataSource={human.required_actions}
@@ -334,13 +355,13 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
         <Alert
           type="warning"
           showIcon
-          message="Secured human-review service unavailable"
+          message="Review service unavailable"
           description={`${loadError}. Canonical report inspection remains available; review and approval writes are not assumed to exist.`}
         />
       ) : null}
 
-      <Card bordered={false} title="Review statements" className="sw-panel-card">
-        {thread && thread.items.length > 0 ? (
+      <Card bordered={false} title="Review notes" className="sw-panel-card">
+        {!reviewLoading && thread && thread.items.length > 0 ? (
           <List
             itemLayout="vertical"
             dataSource={thread.items}
@@ -348,7 +369,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
               <List.Item key={item.digest} className="sw-record-list-item">
                 <Space direction="vertical" size={5} style={{ width: "100%" }}>
                   <Space wrap>
-                    <Tag>{item.category}</Tag>
+                    <Tag>{technicalLabel(item.category)}</Tag>
                     <Typography.Text strong>{item.actor_identity_ref}</Typography.Text>
                     <Typography.Text type="secondary">{item.actor_role}</Typography.Text>
                     <Typography.Text type="secondary">{item.created_at}</Typography.Text>
@@ -361,7 +382,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                   ) : null}
                   {item.limitation ? (
                     <Typography.Text type="secondary">
-                      Reviewer-described limitation: {item.limitation}
+                      Limitations: {item.limitation}
                     </Typography.Text>
                   ) : null}
                   <Typography.Text className="sw-machine" type="secondary">
@@ -374,13 +395,13 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
         ) : (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="No review statements recorded for this exact report basis"
+            description={reviewLoading ? "Loading review notes…" : thread ? "No review notes recorded for this report" : "Review notes not available"}
           />
         )}
       </Card>
 
-      {capabilities?.features.review_write ? (
-        <Card bordered={false} title="Record review statement" className="sw-panel-card">
+      {!reviewLoading && capabilities?.features.review_write ? (
+        <Card bordered={false} title="Add review note" className="sw-panel-card">
           <Form<ReviewFormValues>
             form={reviewForm}
             layout="vertical"
@@ -398,19 +419,19 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
             onFinish={submitReview}
           >
             <div className="sw-grid">
-              <Form.Item label="Exact candidate digest">
+              <Form.Item label="Candidate fingerprint (SHA-256)">
                 <Input value={detail.summary.candidate.digest} readOnly className="sw-machine" />
               </Form.Item>
-              <Form.Item label="Exact report digest">
+              <Form.Item label="Report fingerprint (SHA-256)">
                 <Input value={detail.report_digest} readOnly className="sw-machine" />
               </Form.Item>
             </div>
-            <Form.Item name="category" label="Review category" rules={[{ required: true }]}>
+            <Form.Item name="category" label="Note type" rules={[{ required: true }]}>
               <Select options={CATEGORY_OPTIONS} />
             </Form.Item>
             <Form.Item
               name="statement"
-              label="Statement"
+              label="Note"
               rules={[
                 { required: true, whitespace: true },
                 { max: capabilities.limits.statement_chars },
@@ -418,12 +439,12 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
             >
               <Input.TextArea rows={5} maxLength={capabilities.limits.statement_chars} showCount />
             </Form.Item>
-            <Form.Item name="finding_refs" label="Finding/evidence references (comma separated)">
-              <Input placeholder="finding-12, retrieval-evidence" />
+            <Form.Item name="finding_refs" label="Evidence references (comma separated)">
+              <Input placeholder="Finding or evidence IDs" />
             </Form.Item>
             <Form.Item
               name="limitation"
-              label="Reviewer-described limitation (optional)"
+              label="Limitations (optional)"
               rules={[{ max: capabilities.limits.limitation_chars }]}
             >
               <Input.TextArea rows={2} maxLength={capabilities.limits.limitation_chars} showCount />
@@ -436,30 +457,29 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
               <Input />
             </Form.Item>
             {submitError ? <Alert type="error" showIcon message={submitError} /> : null}
-            {notice ? <Alert type="success" showIcon message={notice} /> : null}
             <Button type="primary" htmlType="submit" loading={submitting}>
-              Record review statement
+              Add review note
             </Button>
           </Form>
         </Card>
       ) : null}
 
-      {approvalThread ? (
+      {!reviewLoading && approvalThread ? (
         <Card
           bordered={false}
           className={approvalAlreadyRecorded ? "sw-approval-card" : "sw-warning-card"}
-          title="Human approval authority"
+          title="Approval details"
         >
           <Space direction="vertical" size={14} style={{ width: "100%" }}>
             <div className="sw-grid">
               <StateIdentityCard
-                label="Configured approval action"
+                label="Action to approve"
                 value={approvalThread.authority.approval_action}
               />
-              <StateIdentityCard label="Configured scope" value={approvalThread.authority.scope} />
+              <StateIdentityCard label="Approval scope" value={approvalThread.authority.scope} />
             </div>
             <Typography.Text type="secondary">
-              The server supplies this action and scope. The browser cannot replace them, choose the actor identity, or expand the authority represented by the approval evidence.
+              The server sets your identity, action and scope. They cannot be changed here.
             </Typography.Text>
 
             {approvalThread.items.length > 0 ? (
@@ -483,7 +503,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                             ? "Active approval"
                             : item.lifecycle?.status === "revoked"
                               ? "Revoked approval"
-                              : "Superseded approval"}
+                              : item.lifecycle?.status === "superseded" ? "Replaced approval" : "Approval status unavailable"}
                         </Tag>
                         <Typography.Text strong>
                           {item.contract.actor_identity_ref}
@@ -506,7 +526,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                       </Typography.Text>
                       {item.lifecycle?.superseded_by_receipt_id ? (
                         <Typography.Text className="sw-machine" type="secondary">
-                          Superseded by: {item.lifecycle.superseded_by_receipt_id}
+                          Replaced by: {item.lifecycle.superseded_by_receipt_id}
                         </Typography.Text>
                       ) : null}
                       {item.lifecycle?.revocation ? (
@@ -529,7 +549,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                                 setLifecycleNotice(null);
                               }}
                             >
-                              Supersede approval
+                              Replace approval
                             </Button>
                           ) : null}
                           {capabilities?.features.approval_revoke ? (
@@ -561,8 +581,8 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                 showIcon
                 message={
                   approvalRequired
-                    ? "This report requires human approval; none is recorded for this exact basis."
-                    : "No HumanApprovalContract evidence is recorded for this exact report basis."
+                    ? "This report requires human approval. No approval is recorded for this report."
+                    : "No approval recorded for this report."
                 }
               />
             )}
@@ -573,7 +593,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                 title={
                   lifecycleTarget.action === "revoke"
                     ? "Revoke active human approval"
-                    : "Supersede active human approval"
+                    : "Replace active approval"
                 }
               >
                 <Form<ApprovalLifecycleFormValues>
@@ -588,11 +608,11 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                   onFinish={submitApprovalLifecycle}
                 >
                   <Typography.Paragraph type="secondary">
-                    This appends canonical lifecycle evidence against approval receipt {" "}
+                    This records a change to approval receipt {" "}
                     <Typography.Text className="sw-machine">
                       {lifecycleTarget.receiptId}
                     </Typography.Text>
-                    . The predecessor bytes remain immutable.
+                    . The original approval stays in the audit history.
                   </Typography.Paragraph>
                   <Form.Item
                     name="reason"
@@ -629,14 +649,11 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                     ]}
                   >
                     <Checkbox>
-                      I confirm this {lifecycleTarget.action} operation for the exact configured
+                      I confirm that I want to {lifecycleTarget.action === "revoke" ? "revoke" : "replace"} approval for the exact configured
                       action, scope, candidate, approval receipt, and report digest shown here.
                     </Checkbox>
                   </Form.Item>
                   {lifecycleError ? <Alert type="error" showIcon message={lifecycleError} /> : null}
-                  {lifecycleNotice ? (
-                    <Alert type="success" showIcon message={lifecycleNotice} />
-                  ) : null}
                   <Space wrap>
                     <Button
                       type="primary"
@@ -707,13 +724,12 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
                   ]}
                 >
                   <Checkbox>
-                    I confirm approval only for <strong>{approvalThread.authority.approval_action}</strong> within <strong>{approvalThread.authority.scope}</strong>, bound to this exact immutable report digest.
+                    I confirm approval only for <strong>{approvalThread.authority.approval_action}</strong> within <strong>{approvalThread.authority.scope}</strong>, for this exact report. I understand this does not publish a release or change the verification result.
                   </Checkbox>
                 </Form.Item>
                 {approvalError ? <Alert type="error" showIcon message={approvalError} /> : null}
-                {approvalNotice ? <Alert type="success" showIcon message={approvalNotice} /> : null}
                 <Button type="primary" htmlType="submit" loading={approving}>
-                  Record scoped human approval
+                  Record approval
                 </Button>
               </Form>
             ) : null}
@@ -736,7 +752,7 @@ export function ReviewBoundaryPanel({ detail }: { detail: ClaimDetail }) {
       <Alert
         type="warning"
         showIcon
-        message="Bounded approval does not mean publication"
+        message="Approval does not publish a release"
         description="Human approval lifecycle changes append canonical revocation or supersession evidence and preserve the historical approval bytes. They do not publish a release, execute an external side effect, or retroactively mutate the verification report. Fresh release-proof reconciliation consumes only the currently active approval lifecycle state."
       />
     </Space>

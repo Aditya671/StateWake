@@ -1,8 +1,30 @@
 # Changelog
 
-## [v0.5.1] - Unreleased
+## [v0.5.2] - Published release (PyPI and GitHub)
 
-The exact `0.5.1` source version is approved for the current candidate. This version change does not itself authorize a tag, GitHub Release, TestPyPI/PyPI publication, or registry reconciliation. The existing `v0.5.0` GitHub tag/release remains immutable at its historical revision.
+Published patch release based on the v0.5.1 RCA repair. Publication on PyPI and GitHub is confirmed by the maintainer. See the [v0.5.2 release notes](docs/releases/v0.5.2/RELEASE_NOTES.md). Existing tags and distributions remain immutable.
+
+### Evidence and decision integrity
+
+- Centralized typed AI evidence role normalization and validation, including evaluator compatibility.
+- Bound persisted claims to receipt, artifact digest/size, run, producer and applicable provenance; reject unrelated-run evidence and malformed or tampered payloads.
+- Distinguished structural, workspace-contract and verified-source assurance; corrected unsatisfied decision semantics and exposed assurance in CLI and UI. Existing basis digests and public artifact formats are retained; consumers must not interpret structural acceptance as authorization.
+- Added typed portable-proof coverage and a connected support-policy failure/restart/retry/recovery demonstration.
+
+### User experience
+
+- Simplified task-based navigation, page headings, report controls, explanations, form labels and operational terminology across the optional UI.
+- Corrected misleading verification, signing, decision preparation, review availability and publication presentations; added shared status and error presentation and clearer test-count context. API values, original evidence, review/approval scope and authorization boundaries remain unchanged. Browser qualification still requires the complete frontend dependency closure.
+
+### Validation and release governance
+
+- Replaced label-driven comparative detection with observation-driven fixture checks and independent scoring; historical study records retained. No production-wide fault detection claim.
+- Synchronized source version 0.5.2, current release notes and API reference; retained API contract 1. Security baseline promotion and release fingerprint refresh remain explicit, verified maintenance actions.
+- Use the pinned uv 0.12.23 native build path. Frontend dependency qualification requires the complete npm dependency closure; partial browser bundles are not substitutes.
+
+## [v0.5.1] - Published release (PyPI and GitHub)
+
+The published `0.5.1` release succeeds the v0.4.1 PyPI baseline and the v0.5.0 GitHub operational-trust release. It carries the cumulative v0.5.0 capability line and the following patch hardening. See the [v0.5.1 release notes](docs/releases/v0.5.1/RELEASE_NOTES.md). Existing release tags and distributions remain immutable.
 
 ### Reliability and release hardening
 
@@ -10,7 +32,7 @@ The exact `0.5.1` source version is approved for the current candidate. This ver
 - Made SDLC verification read-only with explicit environment synchronization, security-baseline promotion, and release-identity refresh boundaries.
 - Corrected Windows path/physical-byte behavior and replaced time-sensitive deadline sleeps with deterministic deadline checks.
 - Replaced the duplicated six-cell source-quality matrix with four stable required CI checks: `quality`, `tests-linux`, `portability-windows`, and `package`.
-- Pinned runner/action/uv inputs and added controlled update streams to prevent silent CI toolchain drift.
+- Pinned runner/action/uv inputs to prevent silent CI toolchain drift; automated update streams are not established in the supplied candidate.
 - Made Release Verification the sole release-distribution build authority and publication a consumer of exact verified artifacts.
 - Hardened publication against release-event races with bounded verification resolution and split preparation, protected OIDC upload, and post-publication reconciliation into least-privilege jobs.
 - Added bounded workflow timeouts and explicit production-activation governance for live GitHub rulesets, environments, tagging, TestPyPI, PyPI, and registry evidence.
@@ -123,7 +145,9 @@ This section records the changes shipped in the published Production/Stable v0.4
 - Added contract-to-`EvidenceItem` binding and explicit workspace persistence tests for serialized AI contract payloads.
 - Documented the AI evidence contract boundary in `docs/architecture/ai-evidence-contracts.md`.
 
-## Historical baseline — Persistence & Dataset Architecture completion
+## [v0.3.0] — Persistence & Dataset Architecture completion
+
+Historical release record; see the [v0.3.0 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md) and its separate [verification record](docs/releases/v0.3.0/RELEASE_VERIFICATION.md). External registry publication is not established by these source records.
 
 ### Enhanced dependency and verification baseline
 

@@ -1187,6 +1187,7 @@ export interface DecisionLineageView {
     | {
         present: true;
         basis_type: string;
+        assurance_level?: string;
         basis_id: string;
         version: string;
         digest: string;

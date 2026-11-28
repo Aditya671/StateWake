@@ -1,5 +1,9 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
+import { StateFacet } from "@/components/StateFacet";
+
 import { Alert, Card, Descriptions, Empty, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { getAssuranceDecision } from "@/lib/api/client";
@@ -7,8 +11,7 @@ import type { AssuranceDecisionView } from "@/lib/api/dto";
 import { StateWakeApiError } from "@/lib/api/errors";
 
 function decisionTag(value: string) {
-  const color = value === "ALLOW" ? "success" : value === "ALLOW_WITH_LIMITATIONS" ? "warning" : "error";
-  return <Tag color={color}>{value}</Tag>;
+  return <StateFacet value={value} />;
 }
 
 export function AssuranceDecisionPanel() {
@@ -47,8 +50,8 @@ export function AssuranceDecisionPanel() {
       <Alert
         type={unconfigured ? "warning" : "error"}
         showIcon
-        message={unconfigured ? "Assurance decision evidence is not configured" : "Assurance decision evidence is unavailable"}
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -59,11 +62,11 @@ export function AssuranceDecisionPanel() {
       <Alert
         type="info"
         showIcon
-        message="A deterministic assurance decision is not a factual or business authorization decision"
-        description="This view replays StateWake's bounded assurance policy and, when present, verifies an operational exception without rewriting the underlying assurance state."
+        message="Assurance policy does not grant business permission"
+        description="This view checks the recorded policy result and any operational exception. The original assurance state remains unchanged."
       />
 
-      <Card className="sw-card" size="small" title="Assurance decision">
+      <Card className="sw-card" size="small" title="Assurance policy result">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Decision">{decisionTag(view.decision.decision)}</Descriptions.Item>
           <Descriptions.Item label="Policy">{view.decision.policy_id} · v{view.decision.policy_version}</Descriptions.Item>
@@ -71,14 +74,14 @@ export function AssuranceDecisionPanel() {
           <Descriptions.Item label="Generated at">{view.decision.generated_at}</Descriptions.Item>
           <Descriptions.Item label="Reliability state">{view.decision.source_reliability_state}</Descriptions.Item>
           <Descriptions.Item label="Verification status">{view.decision.source_verification_status}</Descriptions.Item>
-          <Descriptions.Item label="Semantic replay">verified</Descriptions.Item>
+          <Descriptions.Item label="Policy check reproduced">verified</Descriptions.Item>
           <Descriptions.Item label="System state changed">no</Descriptions.Item>
-          <Descriptions.Item label="Decision digest" span={2}><span className="sw-machine">{view.decision.digest}</span></Descriptions.Item>
+          <Descriptions.Item label="Decision fingerprint (SHA-256)" span={2}><span className="sw-machine">{view.decision.digest}</span></Descriptions.Item>
           <Descriptions.Item label="Subject identity" span={2}><span className="sw-machine">SHA-256 {view.decision.subject_id_digest}</span></Descriptions.Item>
         </Descriptions>
         {view.decision.residual_risk.length > 0 && (
           <Space wrap style={{ marginTop: 12 }}>
-            <Typography.Text strong>Residual risk:</Typography.Text>
+            <Typography.Text strong>Remaining risk:</Typography.Text>
             {view.decision.residual_risk.map((item) => <Tag key={item}>{item}</Tag>)}
           </Space>
         )}
@@ -86,15 +89,15 @@ export function AssuranceDecisionPanel() {
 
       <Card className="sw-card" size="small" title="Operational exception">
         {!view.exception.present ? (
-          <Typography.Text type="secondary">No operational exception artifact is configured.</Typography.Text>
+          <Typography.Text type="secondary">No operational exception configured.</Typography.Text>
         ) : (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Status"><Tag color={view.exception.status === "active" ? "warning" : "default"}>{view.exception.status}</Tag></Descriptions.Item>
             <Descriptions.Item label="Binding">{view.exception.binding}</Descriptions.Item>
             <Descriptions.Item label="Created">{view.exception.created_at}</Descriptions.Item>
             <Descriptions.Item label="Expires">{view.exception.expires_at}</Descriptions.Item>
-            <Descriptions.Item label="Compensating control">{view.exception.compensating_control}</Descriptions.Item>
-            <Descriptions.Item label="Reverification">{view.exception.reverification_required}</Descriptions.Item>
+            <Descriptions.Item label="Required safeguard">{view.exception.compensating_control}</Descriptions.Item>
+            <Descriptions.Item label="Follow-up verification">{view.exception.reverification_required}</Descriptions.Item>
             <Descriptions.Item label="Underlying state preserved">yes</Descriptions.Item>
             <Descriptions.Item label="Authorizer identity"><span className="sw-machine">SHA-256 {view.exception.authorized_by_digest}</span></Descriptions.Item>
           </Descriptions>

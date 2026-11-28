@@ -37,7 +37,7 @@ def render_study_markdown(study: ComparativeValidationStudy) -> str:
         "",
         "## Metrics",
         "",
-        "| Baseline | Coverage | Detection | False positives | Cases |",
+        "| Baseline | Declared checkability | Detection | False positives | Cases |",
         "|---|---:|---:|---:|---:|",
     ]
     for metric in study.metrics:
@@ -51,6 +51,10 @@ def render_study_markdown(study: ComparativeValidationStudy) -> str:
         )
     lines.extend(["", "## Limitations", ""])
     lines.extend(f"- {limitation}" for limitation in study.limitations)
+    if not study.study_id.startswith("paired-v2-"):
+        lines.append(
+            "- Historical protocol: comparator detection algorithms were not executed; comparative detection rates are not comparable."
+        )
     lines.extend(["", "## Cases", ""])
     for case in study.cases:
         fault_text = ", ".join(case.injected_faults) if case.injected_faults else "none"
@@ -66,6 +70,8 @@ def render_study_markdown(study: ComparativeValidationStudy) -> str:
                 f"- Checkable properties: {len(case.checkable_properties)} / "
                 f"{len(case.target_properties)}",
                 f"- Profile satisfied: {case.profile_satisfied}",
+                f"- Executed checks: {case.executed_checks}",
+                f"- Observed alerts: {case.observed_alerts}",
                 "",
             ]
         )
@@ -211,6 +217,14 @@ def load_study_report(
             false_positive=boolean(item, "false_positive"),
             profile_satisfied=optional_boolean(item, "profile_satisfied"),
             notes=strings(item, "notes"),
+            observed_alerts=tuple(
+                cast(FaultKind, value) for value in strings(item, "observed_alerts")
+            )
+            if "observed_alerts" in item
+            else None,
+            executed_checks=strings(item, "executed_checks")
+            if "executed_checks" in item
+            else None,
         )
         if "missing_properties" in item:
             recorded_missing = strings(item, "missing_properties")
@@ -317,6 +331,26 @@ def _validate_study_consistency(study: ComparativeValidationStudy) -> None:
     ):
         raise ValueError("validation study case contains an unsupported fault")
 
+    for case in study.cases:
+        if not set(case.detected_faults) <= set(case.injected_faults):
+            raise ValueError("detected faults are not a subset of injected faults")
+        if study.study_id.startswith("paired-v2-"):
+            if case.observed_alerts is None or not case.executed_checks:
+                raise ValueError(
+                    "paired study requires observed alerts and executed checks"
+                )
+            if not set(case.observed_alerts) <= allowed_faults:
+                raise ValueError("unsupported observed alert")
+            if case.detected_faults != tuple(
+                fault for fault in case.injected_faults if fault in case.observed_alerts
+            ):
+                raise ValueError("observed alerts do not support scored detections")
+            if case.false_positive != (
+                not case.injected_faults and bool(case.observed_alerts)
+            ):
+                raise ValueError(
+                    "false-positive score is inconsistent with observed alerts"
+                )
     for metric in study.metrics:
         group = [case for case in study.cases if case.baseline == metric.baseline]
         if metric.case_count != len(group):

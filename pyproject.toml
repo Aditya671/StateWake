@@ -1,6 +1,6 @@
 [project]
 name = "statewake-ai"
-version = "0.5.1"
+version = "0.5.2"
 description = "Evidence-backed reliability infrastructure for AI systems."
 keywords = [
     "ai",

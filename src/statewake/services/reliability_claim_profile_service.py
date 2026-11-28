@@ -5,17 +5,15 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
+from statewake.ai_contracts.roles import contract_names
 from statewake.utils.json_support import load_object
+from statewake.workspace import StateWakeWorkspace
+from statewake.workspace.models import WorkspaceRecord
 
 from ..domain.reliability_claim_profile import ReliabilityClaimProfile
 from ..domain.reliability_evidence import EvidenceReference, ReliabilityEvidenceChain
 from ..services.persistence import atomic_write_text
-
-if TYPE_CHECKING:
-    from statewake.workspace import StateWakeWorkspace
-    from statewake.workspace.models import WorkspaceRecord
 
 _PROFILE_EVALUATION_FORMAT_VERSION = "1"
 _AI_CONTRACT_PREFIX = "ai-contract:"
@@ -36,6 +34,7 @@ class ClaimProfileEvaluation:
     failed_requirements: tuple[str, ...]
     missing_evidence: tuple[str, ...]
     caveats: tuple[str, ...]
+    assurance_level: str = "structural"
 
     def to_dict(self) -> dict[str, object]:
         """Serialize this evaluation for reports, workspace records, and tests."""
@@ -44,6 +43,8 @@ class ClaimProfileEvaluation:
             "profile_id": self.profile_id,
             "profile_version": self.profile_version,
             "satisfied": self.satisfied,
+            "assurance_level": self.assurance_level,
+            "authorization": False,
             "decision": self.decision,
             "passed_conditions": list(self.passed_conditions),
             "failed_conditions": list(self.failed_conditions),
@@ -117,14 +118,11 @@ def _reference_matches_ai_contract(
     # The source field is descriptive and caller controlled, never an authority.
     # Both a typed reference and the generic evidence reference require a
     # contract-prefixed identity: the kind alone is also caller controlled.
-    contract_aliases = {
-        "prompt_evidence": "prompt",
-        "retrieval_evidence": "retrieval",
-        "policy_evidence": "policy",
-        "human_approval": "human_approval",
-    }
-    accepted = {contract_type, contract_aliases.get(contract_type, contract_type)}
-    return reference.kind in {"evidence", f"ai-contract:{contract_type}"} and any(
+    accepted = contract_names(contract_type)
+    return reference.kind in {
+        "evidence",
+        *(f"ai-contract:{name}" for name in accepted),
+    } and any(
         reference.identity.startswith(f"{_AI_CONTRACT_PREFIX}{name}:")
         and len(reference.identity) > len(f"{_AI_CONTRACT_PREFIX}{name}:")
         for name in accepted
@@ -146,14 +144,12 @@ def _decision_for(
     chain_decision_allowed: bool,
 ) -> str:
     """Map structural profile evidence into the roadmap decision vocabulary."""
+    if profile.profile_id == "policy_reverification_required.v1":
+        return "requires_reverification"
     if not failed and chain_decision_allowed:
         if profile.profile_id == "ai_decision_with_limitations.v1":
             return "accepted_with_limitations"
         return "accepted"
-    if profile.profile_id == "policy_reverification_required.v1":
-        return "requires_reverification"
-    if "review" in profile.allowed_decisions and profile.caveats:
-        return "accepted_with_limitations"
     return "rejected"
 
 
@@ -161,6 +157,17 @@ def evaluate_claim_profile(
     chain: ReliabilityEvidenceChain, profile: ReliabilityClaimProfile
 ) -> ClaimProfileEvaluation:
     """Apply declared structural/state conditions; never score model behavior."""
+    return _evaluate_profile(chain, profile)
+
+
+def _evaluate_profile(
+    chain: ReliabilityEvidenceChain,
+    profile: ReliabilityClaimProfile,
+    *,
+    resolved_roles: frozenset[str] | None = None,
+    assurance_level: str = "structural",
+) -> ClaimProfileEvaluation:
+    """Evaluate conditions from the selected structural or resolved evidence boundary."""
     passed: list[str] = []
     failed: list[str] = []
     missing_evidence: list[str] = []
@@ -175,16 +182,23 @@ def evaluate_claim_profile(
 
     for contract_type in profile.required_ai_contract_types:
         label = f"ai-contract:{contract_type}"
-        if _has_ai_contract(chain, contract_type):
+        if (
+            contract_type in resolved_roles
+            if resolved_roles is not None
+            else _has_ai_contract(chain, contract_type)
+        ):
             passed.append(label)
         else:
+            if resolved_roles is not None:
+                label = f"resolved-{label}"
             failed.append(label)
             missing_evidence.append(label)
 
     for condition in profile.required_verification_conditions:
         ok = {
             "chain_verified": chain.verification_status == "verified",
-            "reconciliation_verified": chain.reconciliation_state == "verified",
+            "reconciliation_verified": chain.reconciliation_state
+            in {"verified", "recovered"},
             "recovery_present": chain.recovery_ref is not None,
             "attestation_present": chain.attestation_ref is not None,
             "decision_rationale_present": bool(chain.decision_rationale),
@@ -239,6 +253,7 @@ def evaluate_claim_profile(
         failed_requirements=failed_tuple,
         missing_evidence=tuple(missing_evidence),
         caveats=profile.caveats,
+        assurance_level=assurance_level,
     )
 
 
@@ -485,93 +500,111 @@ def evaluate_claim_profile_with_workspace(
     The verified fact is *the persisted contract content and receipt*, not the
     truth of an external producer's assertions or a human release approval.
     """
-    from dataclasses import replace
-    from hashlib import sha256
-
     from statewake.adapters.content_store import ContentAddressedArtifactStore
+    from statewake.services.claim_contract_resolution import verify_claim_contract
     from statewake.workspace.models import WorkspaceRecordQuery
 
-    structural = evaluate_claim_profile(chain, profile)
     if not profile.required_ai_contract_types:
-        return structural
+        return evaluate_claim_profile(chain, profile)
     store = ContentAddressedArtifactStore(workspace.configuration.artifact_root)
-    failures: list[str] = []
-    # The workspace query is paginated; a reference cannot be satisfied just
-    # because its target fell outside the first 1000 records.
     records: list[WorkspaceRecord] = []
     offset = 0
     while True:
-        page = workspace.query(WorkspaceRecordQuery(limit=1000, offset=offset))
+        page = workspace.query(
+            WorkspaceRecordQuery(run_id=chain.run.identity, limit=1000, offset=offset)
+        )
         records.extend(page.records)
         if not page.has_more:
             break
         offset += len(page.records)
 
-    for contract_type in profile.required_ai_contract_types:
-        aliases = {
-            "prompt_evidence": "prompt",
-            "retrieval_evidence": "retrieval",
-            "policy_evidence": "policy",
-            "evaluator_evidence": "evaluator",
-        }
-        accepted = {contract_type, aliases.get(contract_type, contract_type)}
-        resolved = False
-        for ref in _references(chain):
-            if not _reference_matches_ai_contract(ref, contract_type):
+    resolved: set[str] = set()
+    for role in profile.required_ai_contract_types:
+        for ref in chain.evidence:
+            if (
+                not _reference_matches_ai_contract(ref, role)
+                and ref.receipt_ref is None
+            ):
                 continue
             for record in records:
-                if record.producer_type != "statewake-integration":
-                    continue
-                if record.metadata.get("evidence_id") != ref.identity:
-                    continue
                 if record.artifact_digest != ref.digest:
-                    continue
-                if record.metadata.get("evidence_digest") != ref.digest:
-                    continue
-                if record.metadata.get("contract_type") not in accepted:
-                    continue
-                if record.source_ref != (
-                    f"ai-contract:{record.metadata['contract_type']}:{ref.digest}"
-                ):
                     continue
                 try:
                     workspace.verify(record)
-                    raw = store.get(record.artifact_digest)
-                    payload = json.loads(raw.decode("utf-8"))
+                    verify_claim_contract(
+                        ref,
+                        record.receipt,
+                        store.get(ref.digest),
+                        run_id=chain.run.identity,
+                        role=role,
+                        provenance=chain.provenance,
+                    )
                 except (ValueError, FileNotFoundError, UnicodeError):
                     continue
-                if not isinstance(payload, dict):
-                    continue
-                if payload.get("contract_type") not in accepted:
-                    continue
-                if payload.get("run_id") != record.run_id:
-                    continue
-                if sha256(raw).hexdigest() != ref.digest:
-                    continue
-                resolved = True
+                resolved.add(role)
                 break
-            if resolved:
+            if role in resolved:
                 break
-        if not resolved:
-            failures.append(f"resolved-ai-contract:{contract_type}")
-    if not failures:
-        return structural
-    failed = (*structural.failed_conditions, *failures)
-    return replace(
-        structural,
-        satisfied=False,
-        passed_conditions=tuple(
-            condition
-            for condition in structural.passed_conditions
-            if not condition.startswith("ai-contract:")
-            or f"resolved-{condition}" not in failures
-        ),
-        failed_conditions=failed,
-        failed_requirements=(*structural.failed_requirements, *failures),
-        missing_evidence=(*structural.missing_evidence, *failures),
-        decision=_decision_for(
-            profile=profile,
-            failed=failed,
-            chain_decision_allowed=chain.decision in profile.allowed_decisions,
-        ),
+    return _evaluate_profile(
+        chain,
+        profile,
+        resolved_roles=frozenset(resolved),
+        assurance_level="workspace_contracts",
+    )
+
+
+def evaluate_claim_profile_with_sources(
+    chain: ReliabilityEvidenceChain,
+    profile: ReliabilityClaimProfile,
+    *,
+    root: Path,
+) -> ClaimProfileEvaluation:
+    """Verify portable chain sources and typed AI receipt bindings before a proof.
+
+    Structural-only AI references are insufficient for proof construction.
+    This verifies recorded evidence, not independent source truth or approval.
+    """
+    from statewake.domain.evidence_receipt import ExternalEvidenceReceipt
+    from statewake.services.claim_contract_resolution import verify_claim_contract
+    from statewake.services.reliability_evidence_service import (
+        _safe_source,
+        verify_reliability_evidence_chain,
+    )
+
+    root = root.resolve()
+    if any(ref.source is None for ref in _references(chain)):
+        raise ValueError(
+            "verified source evaluation requires local sources for every chain reference"
+        )
+    verify_reliability_evidence_chain(chain, root=root)
+    resolved: set[str] = set()
+    for role in profile.required_ai_contract_types:
+        for ref in chain.evidence:
+            if (
+                ref.receipt_ref is None
+                or ref.receipt_ref.source is None
+                or ref.source is None
+            ):
+                continue
+            try:
+                receipt = ExternalEvidenceReceipt.from_dict(
+                    load_object(_safe_source(root, ref.receipt_ref.source))
+                )
+                verify_claim_contract(
+                    ref,
+                    receipt,
+                    _safe_source(root, ref.source).read_bytes(),
+                    run_id=chain.run.identity,
+                    role=role,
+                    provenance=chain.provenance,
+                )
+            except (ValueError, FileNotFoundError, UnicodeError):
+                continue
+            resolved.add(role)
+            break
+    return _evaluate_profile(
+        chain,
+        profile,
+        resolved_roles=frozenset(resolved),
+        assurance_level="verified_sources",
     )

@@ -1,21 +1,25 @@
 "use client";
 
+import { stateFacetPresentation } from "@/lib/semantics/state";
+
+import { presentError } from "@/lib/semantics/errors";
+
 import { Alert, Card, Descriptions, Empty, List, Skeleton, Space, Table, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { StateMetricCard, StateStatusCard, StateIdentityCard } from "@/components/cards/StateWakeCards";
 import { getReleaseTrust } from "@/lib/api/client";
 import type { ReleaseTrustView } from "@/lib/api/dto";
-import { StateWakeApiError } from "@/lib/api/errors";
+
 
 function yesNoUnknown(value: boolean | null): string {
-  if (value === null) return "not-verified";
+  if (value === null) return "not-checked";
   return value ? "verified" : "not-verified";
 }
 
 export function ReleaseTrustPanel() {
   const [data, setData] = useState<ReleaseTrustView | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; description: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,7 +30,7 @@ export function ReleaseTrustPanel() {
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return;
-        setError(caught instanceof StateWakeApiError ? caught.message : "Release trust data could not be loaded.");
+        setError(presentError(caught));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -36,40 +40,40 @@ export function ReleaseTrustPanel() {
 
   if (loading) return <Skeleton active paragraph={{ rows: 8 }} />;
   if (error) {
-    return <Alert type="warning" showIcon message="Release trust not configured" description={`${error} No trust result is inferred.`} />;
+    return <Alert type="warning" showIcon message={error.title} description={error.description} />;
   }
   if (!data) return null;
 
-  const contentState = data.content_verification.complete === true ? "verified" : data.content_verification.complete === false ? "not-verified" : "undecided";
-  const structuralState = data.structural_profile.satisfied ? "verified" : "not-verified";
+  const contentState = data.content_verification.complete === true ? "verified" : data.content_verification.complete === false ? "not-verified" : "not-checked";
+  const structuralState = data.structural_profile.satisfied ? "requirements-met" : "requirements-not-met";
   const signatureState = yesNoUnknown(data.signature_authenticity.authenticated);
   const decisionState = data.human_decision.decision || "undecided";
-  const publicationState = data.release_published ? "verified" : "undecided";
+  const publicationState = data.release_published ? "publication-recorded" : "publication-not-recorded";
 
   return (
     <Space direction="vertical" size={18} style={{ width: "100%" }}>
       <Alert
         type="info"
         showIcon
-        message="Trust signals remain independent"
-        description="Structural completeness, local byte verification, signer authenticity, human release decision, and publication authorization are displayed separately. StateWake does not collapse them into a single trust score."
+        message="Release checks are separate"
+        description="Required evidence, file integrity, signatures, human decisions and publication permission are separate. There is no combined trust score."
       />
 
       <div className="sw-overview-grid">
-        <StateStatusCard title="Structural profile" value={structuralState} eyebrow="Release evidence">
+        <StateStatusCard title="Required release evidence" value={structuralState} eyebrow="Release evidence">
           <Typography.Text type="secondary">{data.structural_profile.profile_id} · v{data.structural_profile.profile_version}</Typography.Text>
         </StateStatusCard>
-        <StateStatusCard title="Release bytes" value={contentState} eyebrow="Independent content check">
-          <Typography.Text type="secondary">{data.content_verification.status}</Typography.Text>
+        <StateStatusCard title="Release files checked" value={contentState} eyebrow="Independent content check">
+          <Typography.Text type="secondary">{data.content_verification.complete === null ? "File verification source not configured" : data.content_verification.complete ? "Files match recorded fingerprints" : "Some files missing or different"}</Typography.Text>
         </StateStatusCard>
-        <StateStatusCard title="Signer authenticity" value={signatureState} eyebrow="Identity verification">
-          <Typography.Text type="secondary">{data.signature_authenticity.status}</Typography.Text>
+        <StateStatusCard title="Signer verification" value={signatureState} eyebrow="Identity verification">
+          <Typography.Text type="secondary">{data.signature_authenticity.authenticated === null ? "Signer identity not independently checked" : data.signature_authenticity.authenticated ? "Signer identity verified" : "Signer identity not verified"}</Typography.Text>
         </StateStatusCard>
         <StateStatusCard title="Human decision" value={decisionState} eyebrow="Publication decision">
           <Typography.Text type="secondary">Publication authorized: {data.publication_authorized ? "yes" : "no"}</Typography.Text>
         </StateStatusCard>
-        <StateStatusCard title="Registry publication" value={publicationState} eyebrow="Post-publication read-back">
-          <Typography.Text type="secondary">Public bytes reconciled: {data.registry_publication.public_bytes_verified ? "yes" : "no"}</Typography.Text>
+        <StateStatusCard title="Registry publication record" value={publicationState} eyebrow="Recorded after publication">
+          <Typography.Text type="secondary">Published files verified: {data.registry_publication.configured ? (data.registry_publication.public_bytes_verified ? "Yes" : "No") : "Not checked"}</Typography.Text>
         </StateStatusCard>
       </div>
 
@@ -80,9 +84,9 @@ export function ReleaseTrustPanel() {
 
       <div className="sw-summary-grid">
         <StateMetricCard label="Artifacts" value={data.artifacts.length} helper="Declared release artifacts" tone="info" />
-        <StateMetricCard label="Matched bytes" value={data.content_verification.matched.length} helper="Local digest matches" tone="success" />
-        <StateMetricCard label="Missing bytes" value={data.content_verification.missing.length} helper="Configured release root only" tone={data.content_verification.missing.length ? "warning" : "neutral"} />
-        <StateMetricCard label="Mismatches" value={data.content_verification.mismatched.length} helper="Digest mismatches" tone={data.content_verification.mismatched.length ? "danger" : "neutral"} />
+        <StateMetricCard label="Matching files" value={data.content_verification.complete === null ? "—" : data.content_verification.matched.length} helper="Local files match recorded fingerprints" tone={data.content_verification.complete === null ? "neutral" : "success"} />
+        <StateMetricCard label="Missing files" value={data.content_verification.complete === null ? "—" : data.content_verification.missing.length} helper="Configured release root only" tone={data.content_verification.missing.length ? "warning" : "neutral"} />
+        <StateMetricCard label="Files with different fingerprints" value={data.content_verification.complete === null ? "—" : data.content_verification.mismatched.length} helper="Digest mismatches" tone={data.content_verification.mismatched.length ? "danger" : "neutral"} />
       </div>
 
       <Card className="sw-panel-card" bordered={false} title="Release artifacts">
@@ -101,7 +105,7 @@ export function ReleaseTrustPanel() {
       </Card>
 
       <div className="sw-grid">
-        <Card className="sw-panel-card" bordered={false} title="Structural profile details">
+        <Card className="sw-panel-card" bordered={false} title="Release requirements">
           <Descriptions column={1} size="small">
             <Descriptions.Item label="Satisfied">{data.structural_profile.satisfied ? "yes" : "no"}</Descriptions.Item>
             <Descriptions.Item label="Failed requirements">{data.structural_profile.failed_requirements.length || "none"}</Descriptions.Item>
@@ -120,12 +124,12 @@ export function ReleaseTrustPanel() {
         </Card>
       </div>
 
-      <Card className="sw-panel-card" bordered={false} title="Publication authorization boundary">
+      <Card className="sw-panel-card" bordered={false} title="Publication permission">
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Configured">{data.publication_authorization.configured ? "yes" : "no"}</Descriptions.Item>
           <Descriptions.Item label="Target repository">{data.publication_authorization.target_repository ?? "not configured"}</Descriptions.Item>
           <Descriptions.Item label="Authorized">{data.publication_authorized ? "yes" : "no"}</Descriptions.Item>
-          <Descriptions.Item label="Active approvals">{data.publication_authorization.active_approval_receipt_ids.length}</Descriptions.Item>
+          <Descriptions.Item label="Active approvals">{data.publication_authorization.configured ? data.publication_authorization.active_approval_receipt_ids.length : "Not checked"}</Descriptions.Item>
           <Descriptions.Item label="Execution">external protected workflow only</Descriptions.Item>
         </Descriptions>
         {data.publication_authorization.items.length ? (
@@ -134,7 +138,7 @@ export function ReleaseTrustPanel() {
             pagination={false}
             dataSource={data.publication_authorization.items}
             columns={[
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (value: string) => stateFacetPresentation(value).label },
               { title: "Actor", dataIndex: "actor_identity_ref" },
               { title: "Role", dataIndex: "role" },
               { title: "Captured", dataIndex: "captured_at" },
@@ -143,7 +147,7 @@ export function ReleaseTrustPanel() {
             scroll={{ x: 980 }}
           />
         ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No canonical publication approval lifecycle configured" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={data.publication_authorization.configured ? "No publication approval records" : "Publication approval source not configured"} />
         )}
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
           This surface is read-only. Authorization permits a separate protected publication workflow; it does not publish a package and does not prove registry acceptance.
@@ -151,12 +155,12 @@ export function ReleaseTrustPanel() {
       </Card>
 
 
-      <Card className="sw-panel-card" bordered={false} title="Registry publication reconciliation">
+      <Card className="sw-panel-card" bordered={false} title="Published file verification">
         <Descriptions column={1} size="small">
           <Descriptions.Item label="Configured">{data.registry_publication.configured ? "yes" : "no"}</Descriptions.Item>
-          <Descriptions.Item label="Published">{data.release_published ? "yes" : "no"}</Descriptions.Item>
-          <Descriptions.Item label="Registry reconciled">{data.registry_publication.registry_reconciled ? "yes" : "no"}</Descriptions.Item>
-          <Descriptions.Item label="Public bytes verified">{data.registry_publication.public_bytes_verified ? "yes" : "no"}</Descriptions.Item>
+          <Descriptions.Item label="Publication record">{stateFacetPresentation(publicationState).label}</Descriptions.Item>
+          <Descriptions.Item label="Registry record matched">{data.registry_publication.configured ? (data.registry_publication.registry_reconciled ? "Yes" : "No") : "Not checked"}</Descriptions.Item>
+          <Descriptions.Item label="Published files verified">{data.registry_publication.configured ? (data.registry_publication.public_bytes_verified ? "Yes" : "No") : "Not checked"}</Descriptions.Item>
           <Descriptions.Item label="Target repository">{data.registry_publication.target_repository ?? "not configured"}</Descriptions.Item>
           <Descriptions.Item label="Observed at">{data.registry_publication.observed_at ?? "not observed"}</Descriptions.Item>
           <Descriptions.Item label="Receipt digest">
@@ -185,7 +189,7 @@ export function ReleaseTrustPanel() {
         </Typography.Paragraph>
         <Descriptions column={1} size="small" title="Registry lifecycle">
           <Descriptions.Item label="Lifecycle configured">{data.registry_publication.lifecycle.configured ? "yes" : "no"}</Descriptions.Item>
-          <Descriptions.Item label="Current status">{data.registry_publication.lifecycle.current_status ?? "not observed"}</Descriptions.Item>
+          <Descriptions.Item label="Current status">{data.registry_publication.lifecycle.current_status === null ? "Not observed" : stateFacetPresentation(data.registry_publication.lifecycle.current_status).label}</Descriptions.Item>
           <Descriptions.Item label="Current observed at">{data.registry_publication.lifecycle.current_observed_at ?? "not observed"}</Descriptions.Item>
           <Descriptions.Item label="Default install eligible">
             {data.registry_publication.lifecycle.default_install_eligible === null ? "unknown" : data.registry_publication.lifecycle.default_install_eligible ? "yes" : "no"}
@@ -204,7 +208,7 @@ export function ReleaseTrustPanel() {
             dataSource={data.registry_publication.lifecycle.observations}
             columns={[
               { title: "Observed", dataIndex: "observed_at" },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (value: string) => stateFacetPresentation(value).label },
               { title: "Missing", dataIndex: "missing_artifacts", render: (value: string[]) => (value.length ? value.join(", ") : "none") },
               { title: "Registry entry", dataIndex: "registry_entry_present", render: (value: boolean) => (value ? "present" : "absent") },
               { title: "Install eligible", dataIndex: "default_install_eligible", render: (value: boolean) => (value ? "yes" : "no") },
@@ -213,14 +217,14 @@ export function ReleaseTrustPanel() {
             scroll={{ x: 1100 }}
           />
         ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No registry lifecycle observations recorded" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={data.registry_publication.lifecycle.configured ? "No registry observations recorded" : "Registry history source not configured"} />
         )}
         <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
           Yank, unyank, partial file removal, and release disappearance are recorded as append-only observations. StateWake reports observed registry state and does not infer who changed it or why.
         </Typography.Paragraph>
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Signer authenticity">
+      <Card className="sw-panel-card" bordered={false} title="Signer verification">
         <Typography.Paragraph>{data.signature_authenticity.reason}</Typography.Paragraph>
         {data.external_evidence.signature === null ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No signature evidence recorded" /> : <pre className="sw-raw">{JSON.stringify(data.external_evidence.signature, null, 2)}</pre>}
       </Card>

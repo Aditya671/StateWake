@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Card,
@@ -68,7 +70,7 @@ function RawDocument({
       <Alert
         type="error"
         showIcon
-        message="Canonical document unavailable"
+        message="Original document unavailable"
         description={error}
       />
     );
@@ -105,6 +107,10 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setDetail(null);
+    setJson(null);
+    setMarkdown(null);
+    setDocumentError(null);
     getClaimDetail(recordId, controller.signal)
       .then((value) => {
         setDetail(value);
@@ -130,6 +136,26 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
     return () => controller.abort();
   }, [recordId]);
 
+  useEffect(() => {
+    if (!detail || detail.source.record_id !== recordId || (activeTab !== "json" && activeTab !== "report")) { setDocumentLoading(null); return; }
+    const isJson = activeTab === "json";
+    if (isJson ? json !== null : markdown !== null) { setDocumentLoading(null); setDocumentError(null); return; }
+    const controller = new AbortController();
+    setDocumentError(null);
+    setDocumentLoading(isJson ? "json" : "markdown");
+    const request = isJson
+      ? getCanonicalJson(detail.links.canonical_json, controller.signal)
+      : getCanonicalMarkdown(detail.links.canonical_markdown, controller.signal);
+    void request.then((value) => {
+      if (!controller.signal.aborted) (isJson ? setJson : setMarkdown)(value);
+    }).catch((caught: unknown) => {
+      if (!controller.signal.aborted) setDocumentError(presentError(caught).description);
+    }).finally(() => {
+      if (!controller.signal.aborted) setDocumentLoading(null);
+    });
+    return () => controller.abort();
+  }, [detail, recordId, activeTab, json, markdown]);
+
   const tabs = useMemo(() => {
     if (!detail) return [];
     return [
@@ -142,23 +168,23 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
               <StateStatusCard
                 title="Verification"
                 value={detail.summary.verification.verified ? "verified" : "not-verified"}
-                description="Recorded verification state from the canonical report."
-                eyebrow="Machine verification"
+                description="Verification status recorded in this report."
+                eyebrow="Verification"
               />
               <StateStatusCard
-                title="Claim decision"
+                title="Evaluation decision"
                 value={detail.summary.decision}
-                description="Bounded claim-profile decision; not a human approval."
-                eyebrow="Profile result"
+                description="Result of the evaluation; not human approval."
+                eyebrow="Evaluation"
               />
               <StateStatusCard
                 title="Human decision"
                 value={detail.summary.human_decision.approval_status}
-                description="Recorded human-decision boundary in this immutable report."
+                description="Approval status recorded in the original report."
                 eyebrow="Approval state"
               />
               <StateIdentityCard
-                label="Candidate identity"
+                label="Candidate ID"
                 value={detail.summary.candidate.id}
                 tag={`${detail.summary.profile.id}@${detail.summary.profile.version}`}
               />
@@ -190,11 +216,11 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
                 }
               />
               <StateMetricCard
-                label="Missing / omitted evidence"
-                value={detail.summary.evidence.missing + detail.summary.evidence.omitted}
-                helper="Evidence entries recorded missing or intentionally omitted"
+                label="Evidence missing"
+                value={detail.summary.evidence.missing}
+                helper={`${detail.summary.evidence.omitted} intentionally omitted (separate from missing)`}
                 tone={
-                  detail.summary.evidence.missing + detail.summary.evidence.omitted > 0
+                  detail.summary.evidence.missing > 0
                     ? "danger"
                     : "neutral"
                 }
@@ -234,7 +260,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
               ]}
             />
             <div className="sw-grid">
-              <Card size="small" title="What StateWake evaluated" className="sw-card">
+              <Card size="small" title="What was checked" className="sw-card">
                 <Descriptions column={1} size="small">
                   <Descriptions.Item label="Claim">
                     {detail.summary.claim}
@@ -253,7 +279,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
               </Card>
               <Card
                 size="small"
-                title="What prevented stronger verification"
+                title="What needs attention"
                 className="sw-card"
               >
                 {detail.summary.reasons.length === 0 ? (
@@ -276,7 +302,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
                   />
                 )}
               </Card>
-              <Card size="small" title="What human action remains" className="sw-card">
+              <Card size="small" title="Actions required" className="sw-card">
                 <Space direction="vertical">
                   <StateFacet value={detail.summary.human_decision.approval_status} />
                   {detail.summary.human_decision.required_actions.length ? (
@@ -309,7 +335,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
               <Alert
                 type="warning"
                 showIcon
-                message="Recorded caveats and residual risks"
+                message="Known limitations and risks"
                 description={
                   <TextList
                     values={[
@@ -348,7 +374,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
       },
       {
         key: "evidence",
-        label: "Evidence explorer",
+        label: "Evidence",
         children: (
           <Space direction="vertical" size={16} style={{ width: "100%" }}>
             <Row gutter={[16, 16]}>
@@ -380,12 +406,12 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
       },
       {
         key: "reviews",
-        label: "Review boundary",
-        children: <ReviewBoundaryPanel detail={detail} />,
+        label: "Reviews & approvals",
+        children: <ReviewBoundaryPanel key={detail.report_digest} detail={detail} />,
       },
       {
         key: "json",
-        label: "JSON",
+        label: "Raw JSON",
         children: (
           <RawDocument
             value={json}
@@ -396,7 +422,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
       },
       {
         key: "report",
-        label: "Report",
+        label: "Full report",
         children: (
           <RawDocument
             value={markdown}
@@ -423,7 +449,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
           showIcon
           message="Unable to open verification report"
           description={
-            error ? `${error.code}: ${error.message}` : "No report detail returned"
+            error ? presentError(error).description : "No report detail returned"
           }
         />
       </AppShell>
@@ -437,7 +463,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
     <AppShell>
       <Space direction="vertical" size={18} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Claim detail</div>
+          <div className="sw-kicker">Report details</div>
           <Typography.Title style={{ margin: "4px 0 8px" }}>
             {detail.summary.claim}
           </Typography.Title>
@@ -449,13 +475,13 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
         </div>
         <Card className="sw-card" size="small">
           <Descriptions size="small" column={{ xs: 1, md: 2 }}>
-            <Descriptions.Item label="Receipt ID">
+            <Descriptions.Item label="Report ID">
               <span className="mono sw-machine">{detail.source.record_id}</span>
             </Descriptions.Item>
-            <Descriptions.Item label="Report digest">
+            <Descriptions.Item label="Report fingerprint (SHA-256)">
               <span className="mono sw-machine">{detail.report_digest}</span>
             </Descriptions.Item>
-            <Descriptions.Item label="Candidate digest">
+            <Descriptions.Item label="Candidate fingerprint (SHA-256)">
               <span className="mono sw-machine">{detail.summary.candidate.digest}</span>
             </Descriptions.Item>
             <Descriptions.Item label="Generated at">{detail.generated_at}</Descriptions.Item>
@@ -464,7 +490,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
             </Descriptions.Item>
             <Descriptions.Item label="As of">
               <Typography.Text type="secondary">
-                Not asserted by this projection
+                Not recorded for this view
               </Typography.Text>
             </Descriptions.Item>
           </Descriptions>
@@ -480,34 +506,7 @@ export function ClaimWorkbench({ recordId }: { recordId: string }) {
             router.replace(query ? `${pathname}?${query}` : pathname, {
               scroll: false,
             });
-            if (key === "json" && json === null) {
-              setDocumentLoading("json");
-              setDocumentError(null);
-              void getCanonicalJson(detail.links.canonical_json)
-                .then(setJson)
-                .catch((caught: unknown) =>
-                  setDocumentError(
-                    caught instanceof Error
-                      ? caught.message
-                      : "Unable to load canonical JSON",
-                  ),
-                )
-                .finally(() => setDocumentLoading(null));
-            }
-            if (key === "report" && markdown === null) {
-              setDocumentLoading("markdown");
-              setDocumentError(null);
-              void getCanonicalMarkdown(detail.links.canonical_markdown)
-                .then(setMarkdown)
-                .catch((caught: unknown) =>
-                  setDocumentError(
-                    caught instanceof Error
-                      ? caught.message
-                      : "Unable to load canonical Markdown",
-                  ),
-                )
-                .finally(() => setDocumentLoading(null));
-            }
+
           }}
         />
       </Space>

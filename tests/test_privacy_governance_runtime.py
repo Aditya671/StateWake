@@ -26,7 +26,6 @@ from statewake.services.privacy_governance_runtime_service import (
     load_privacy_governance_runtime_snapshot,
     runtime_config_digest,
 )
-from statewake.utils.json_support import JsonObject
 from statewake.workspace import StateWakeWorkspace
 from statewake.workspace.models import WorkspaceRecordQuery
 
@@ -264,34 +263,27 @@ def test_invalid_sensitivity_rejected_before_any_write(tmp_path: Path) -> None:
 def test_contract_capture_persistence_propagates_evidence_sensitivity(
     tmp_path: Path,
 ) -> None:
-    from statewake.integrations.base import ContractCaptureResult
+    from dataclasses import replace
 
-    class _Contract:
-        def to_dict(self) -> JsonObject:
-            return {}
+    from statewake.ai_contracts import RetrievalEvidenceContract
+    from statewake.integrations import capture_contract
 
-        def to_evidence_item(self) -> EvidenceItem:
-            raise AssertionError("not called by persist")
-
-    captured_at = "2026-09-30T00:00:00+00:00"
-    payload: JsonObject = {"captured_at": captured_at, "value": "governed"}
-    from statewake.ai_contracts.base import canonical_json_bytes, sha256_hex
-
-    digest = sha256_hex(canonical_json_bytes(payload))
-    result = ContractCaptureResult(
-        contract=_Contract(),
-        payload=payload,
-        evidence=EvidenceItem(
-            evidence_id="contract-evidence",
-            source="integration",
-            digest=digest,
-            sensitivity="confidential",
-            metadata={
-                "producer_id": "producer",
-                "run_id": "run-1",
-                "contract_type": "retrieval",
-            },
-        ),
+    result = capture_contract(
+        RetrievalEvidenceContract(
+            "1",
+            "producer",
+            "run-1",
+            "corpus",
+            "1" * 64,
+            ("doc",),
+            ("2" * 64,),
+            "host",
+            datetime(2026, 9, 30, tzinfo=UTC),
+            corpus_snapshot_id="1",
+        )
+    )
+    result = replace(
+        result, evidence=replace(result.evidence, sensitivity="confidential")
     )
     with StateWakeWorkspace.open(
         tmp_path / "workspace",

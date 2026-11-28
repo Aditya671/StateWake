@@ -2089,6 +2089,7 @@ export function parseDecisionLineage(value: unknown): DecisionLineageView {
     parsedBasis = {
       present: true,
       basis_type: string(basis.basis_type, "decision lineage investigation.decision_basis.basis_type"),
+      assurance_level: basis.assurance_level === undefined ? "unspecified" : string(basis.assurance_level, "decision lineage investigation.decision_basis.assurance_level"),
       basis_id: string(basis.basis_id, "decision lineage investigation.decision_basis.basis_id"),
       version: string(basis.version, "decision lineage investigation.decision_basis.version"),
       digest: string(basis.digest, "decision lineage investigation.decision_basis.digest"),

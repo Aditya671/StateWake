@@ -6,21 +6,21 @@ This document separates source-level release evidence from live GitHub/PyPI acti
 
 ## Current boundary
 
-- Package source version is `v0.5.1`; this exact successor version has been explicitly approved under `VERSIONING.md`.
-- GitHub already has an immutable historical `v0.5.0` tag/release at a different source revision. Do not move, delete, or reuse that tag for the current candidate.
-- The approved successor is `v0.5.1` (PATCH) because the post-v0.5.0 work is backward-compatible release/CI hardening rather than a public API, CLI, HTTP, or serialization break.
-- Exact-version approval is complete for `v0.5.1`; tag creation, GitHub Release creation, TestPyPI/PyPI publication, and registry reconciliation remain separate authorized actions.
+- Package source version and current published PyPI and GitHub release are `v0.5.2` (maintainer-confirmed).
+- The published predecessor is `v0.5.1`; GitHub also retains the earlier immutable `v0.5.0` release. Do not move, delete or reuse any published tag or version, including v0.5.2.
+- The v0.5.2 PATCH designation was explicitly authorized for the RCA repairs; stricter evidence admission, decision semantics and additive assurance APIs are documented in the release notes. No persisted artifact format migration is intended.
+- Publication is recorded as completed on both platforms. Exact remote approval, registry receipt and artifact identity are not independently established here. Future tag creation, GitHub Release creation, TestPyPI/PyPI publication and reconciliation require separate authorization.
 
-## Required live GitHub activation sequence
+## Required live GitHub activation sequence for a future release
 
 1. Introduce the verified source through the normal protected pull-request path.
 2. Ensure the `main` branch ruleset requires the stable CI contexts `quality`, `tests-linux`, `portability-windows`, and `package`.
 3. Run those four contexts on the latest candidate commit and require successful results from that exact revision.
-4. Run `Release Verification` against the same revision. This is the authoritative proof for the pinned uv/build/package path and remains required after the approved v0.5.1 version change.
+4. Run `Release Verification` against the same revision. This is the authoritative proof for the pinned uv/build/package path and remains required after any approved version change.
 5. Confirm the protected GitHub Environments `testpypi` and `pypi` exist and have the intended reviewers/branch restrictions.
 6. Confirm TestPyPI and PyPI Trusted Publisher records point to `.github/workflows/python-publish.yml` and the matching GitHub environment.
-7. With v0.5.1 approved, keep all synchronized version surfaces, release identity, and security evidence aligned and run ordinary CI again on the versioned candidate.
-8. Create the new immutable `v0.5.1` tag only after the approved candidate passes the required checks.
+7. With the future version explicitly approved, keep all synchronized version surfaces, release identity, and security evidence aligned and run ordinary CI again on the versioned candidate.
+8. Create the new immutable tag for that approved, not-yet-published version only after the approved candidate passes the required checks.
 9. Require the tag-triggered `Release Verification` run to succeed for the exact tag commit.
 10. Use TestPyPI rehearsal first when desired, then create the production GitHub Release for the approved tag. The publication workflow resolves the exact successful Release Verification run, prepares authorization outside the OIDC job, publishes in the protected environment, and reconciles public registry bytes afterward.
 

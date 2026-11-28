@@ -1,6 +1,6 @@
 # StateWake UI — evidence inspection, operational trust, review, and scoped approval
 
-This optional UI extends the StateWake v0.5.1 human-inspection surface, originally designed from the v0.4.0 UI package, without becoming a second verifier, identity provider, or publication control plane.
+This optional UI extends the StateWake v0.5.2 human-inspection surface, originally designed from the v0.4.0 UI package, without becoming a second verifier, identity provider, or publication control plane.
 
 Implemented tasks:
 
@@ -197,7 +197,7 @@ Keep the resolved `package-lock.json` after successful dependency resolution and
 
 ### Attestation trust investigation
 
-`/attestation-trust` reads the bounded attestation/trust projection. It separates attestation-chain integrity, current trust-state authentication, authenticated historical lifecycle evidence, current anchor status, and missing signed-envelope evidence. Configure the server with `STATEWAKE_UI_ATTESTATION_STORE`, optionally `STATEWAKE_UI_ATTESTATION_TRUST_STATE`, `STATEWAKE_UI_ATTESTATION_TRUST_HISTORY`, and `STATEWAKE_UI_ATTESTATION_AUTHORITY_STORE`. The history tip may supply the current diagnostic state, but lifecycle transitions become authoritative only after every history snapshot authenticates. Raw keys and signatures are never sent to the browser, and attestation-time trust is not inferred because outcome attestations do not bind a trust-state digest/version.
+`/attestation-trust` reads the bounded attestation/trust projection. It separates attestation-chain integrity, current trust-state authentication, authenticated historical lifecycle evidence, current anchor status, and missing signed-envelope evidence. Configure the server with `STATEWAKE_UI_ATTESTATION_STORE`, optionally `STATEWAKE_UI_ATTESTATION_TRUST_STATE`, `STATEWAKE_UI_ATTESTATION_TRUST_HISTORY`, and `STATEWAKE_UI_ATTESTATION_AUTHORITY_STORE`. The history tip may supply the current diagnostic state, but lifecycle transitions become authoritative only after every history snapshot authenticates. Raw keys and signatures are never sent to the browser, and legacy attestations without signing bindings do not establish signing-time trust. Where a signed binding and its exact independently authenticated historical trust state exist, StateWake verifies the recorded signing context. This does not establish an external trusted timestamp.
 
 
 ## Reliability proof bundle and portable verification
@@ -223,3 +223,8 @@ The projection distinguishes **lineage-bound material inputs** from **verificati
 `/authorization-policy` reads `STATEWAKE_UI_AUTHORIZATION_CONTEXT`. The server reconstructs the existing `Principal`, `AuthorizationPolicy`, `AuthorizationRequest`, and optional recorded `AuthorizationDecision`, then requires the recorded decision (when present) to match deny-by-default policy replay. Raw principal/resource identities and filesystem paths are not exposed. The page does not claim authentication, MFA, TLS, tenant isolation, or IAM authority.
 
 `/data-governance` reads `STATEWAKE_UI_DATA_LIFECYCLE_CONTEXT` and the already-configured workspace. The explicit context supplies the full existing `DataLifecyclePolicy`; the server then cross-checks it against the durable retention row, legal hold, deterministic lifecycle replay, and any payload-free deletion tombstone. The workspace remains the durable lifecycle authority. Optionally, `STATEWAKE_UI_PRIVACY_GOVERNANCE_SNAPSHOT` may point to a service-emitted `privacy-governance-runtime.v1` snapshot; the server digest-verifies that bounded local artifact and projects only policy identities, counts, sensitivity ceilings, and explicit enforcement boundaries. Missing snapshot evidence is shown as not observed rather than inferred from defaults. Regex patterns, replacement values, local paths, arbitrary evidence metadata, and artifact bytes are never sent to the browser. The page does not delete or disclose data, modify legal hold, prove external-copy erasure, claim live telemetry binding, scan opaque artifact content, or claim that encryption-at-rest/TLS requirements are satisfied by the host.
+
+
+## User-facing vocabulary (v0.5.2)
+
+The UI uses task-oriented navigation: Overview, Reports, Incidents, Evidence capture, Security audit, Security decisions, Access checks, Data governance, Signatures & trust, Reliability proofs, Decision history & evidence, Release verification, Test results and Workspace. Report details separate evaluation, verification and reviews & approvals. Report IDs, API keys, exact fingerprints, original JSON/Markdown and scoped approval requirements are unchanged. Preparation assurance is shown separately from proof linkage: Structure checked only, Stored evidence checked, or Proof sources verified. Missing responses are not empty results, and a publication record is not a publication permission. Error messages use the service's structured categories and codes without exposing raw transport details.

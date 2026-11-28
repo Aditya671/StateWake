@@ -158,7 +158,7 @@ def test_release_profile_consumes_release_trust_bundle() -> None:
     result = evaluate_release_trust_bundle(item)
     assert result.profile_id == "release_evidence_complete.v1"
     assert result.satisfied is False
-    assert result.decision == "accepted_with_limitations"
+    assert result.decision == "rejected"
     assert "ai-contract:human_approval" in result.failed_conditions
 
 

@@ -8,10 +8,12 @@ export default function ValidationPage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Comparative validation</div>
-          <Title style={{ margin: "4px 0 8px" }}>Validation Study</Title>
+          <div className="sw-kicker">StateWake</div>
+          <Title style={{ margin: "4px 0 8px" }}>
+            Test results
+          </Title>
           <Paragraph type="secondary" style={{ maxWidth: 800 }}>
-            Review one frozen deterministic comparative study with its actual denominators, fixture scope, injected faults, and limitations. No live benchmark runs from this page.
+            Compare recorded controlled test results.
           </Paragraph>
         </div>
         <ValidationStudyPanel />

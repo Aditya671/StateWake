@@ -1,6 +1,6 @@
 # StateWake v0.4.1 release notes
 
-StateWake v0.4.1 is the current **published Production/Stable release on PyPI**. This record describes the source and capability changes associated with that public release. Publication status is distinct from the narrower meaning of any individual assurance verifier: a successful verifier establishes only its documented evidence boundary and does not independently authorize a future or replacement release.
+StateWake v0.4.1 is a prior **published Production/Stable release on PyPI**. This record describes the source and capability changes associated with that public release. Publication status is distinct from the narrower meaning of any individual assurance verifier: a successful verifier establishes only its documented evidence boundary and does not independently authorize a future or replacement release.
 
 ## Changes since v0.4.0
 

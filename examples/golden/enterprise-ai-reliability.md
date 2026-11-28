@@ -1,54 +1,12 @@
 # Golden Application B — Enterprise AI Reliability
 
-## Architecture
+This offline support-policy workflow performs a real local policy lookup and deterministic answer routing. It uses no paid model or external service. The first lookup fails because the policy corpus is absent. StateWake captures typed prompt/model/runtime evidence, rejects the incomplete RAG profile and records the unreliable outcome. The test operator restores the local corpus and the host runs again with a separate run ID. The reopened workspace retains the failed attempt and captures the retry's own retrieval evidence; it rejects evidence borrowed from the failed run.
 
-```text
-synthetic user request
-        |
-        v
- agent / RAG producer
-        |
-        +--> retrieval reference
-        +--> tool references
-        +--> model/prompt references
-        +--> output/evaluator references
-        |
-        v
- AgentEvidenceAdapter
-        |
-        v
- canonical evidence lifecycle
-```
-
-## Evidence model
-
-The synthetic agent producer records references for model, prompt, retrieval, tools, output, and evaluator artifacts. `AgentEvidenceAdapter` captures those references without requiring sensitive payloads.
-
-## State transition
-
-`unknown -> reliable` with an `accept` decision for the canonical enterprise-RAG scenario. The evidence graph binds the execution references to the reliability claim before outcome and proof verification.
-
-## Failure catalog
-
-1. Retrieval-version changes are represented as behavioral evidence rather than silently treated as equivalent.
-2. The full scenario deliberately tampers with evidence after proof creation; verification rejects the tampered artifact.
-3. The example demonstrates that a model output is not self-authenticating: the claim depends on inspectable evidence references.
-
-## Expected output
-
-The command prints JSON with `chain_verified`, `outcome_verified`, `proof_bundle_verified`, and `tamper_rejected` all set to `true`.
-
-## Security notes
-
-The adapter stores references rather than sensitive prompts, retrieved documents, or model payloads. The example uses no credentials and no external model or retrieval service.
-
-## Limitations
-
-StateWake does not prove universal LLM correctness, truthfulness, safety, or quality. This reference application demonstrates evidence-backed reliability claims and lifecycle consistency.
-
-## Run and test
+The actual retry chain is bound to the recovery and reconciliation records, state history and attestation. It is used to build a receipt-backed RAG proof, which an offline verifier checks. A source modification is rejected and the original bytes are restored. The JSON output reports `unreliable -> recovered`, the number of retained records, assurance level, proof verification and tamper rejection. It does not assert external source truth, actual customer approval, or publication authorization.
 
 ```bash
-PYTHONPATH=src:. python examples/golden/enterprise_ai_reliability.py
-pytest -q tests/integration/golden/test_golden_applications.py -p no:ddtrace -p no:anyio -p no:pytest_asyncio
+PYTHONPATH=src:. python examples/golden/enterprise_ai_reliability.py --output ./support-workflow-evidence
+pytest -q tests/integration/golden/test_golden_applications.py
 ```
+
+The output directory must not already exist. Omit `--output` for an ephemeral demonstration. The preserved directory includes each attempt's actual receipt and evidence chain, state history, workspace, verification report and portable proof. The scenario is a synthetic local support policy and not an external customer trial or production model-quality evaluation.

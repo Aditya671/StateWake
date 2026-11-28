@@ -29,7 +29,7 @@ def _chain(reference: EvidenceReference) -> ReliabilityEvidenceChain:
 
     return ReliabilityEvidenceChain(
         chain_id="resolution-test",
-        run=ref("run"),
+        run=EvidenceReference(kind="run", identity="run-1", digest=marker),
         state=ref("state"),
         evidence=(reference,),
         provenance=ref("provenance"),

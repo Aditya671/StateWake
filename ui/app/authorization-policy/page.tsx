@@ -8,19 +8,19 @@ export default function AuthorizationPolicyPage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Identity-bound access</div>
+          <div className="sw-kicker">StateWake</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Identity-Bound Access & Authorization Policy Investigation
+            Access checks
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 920 }}>
-            Reconstruct one StateWake authorization decision from an explicitly configured principal, least-privilege grant policy, and resource request without turning StateWake into an identity provider or IAM database.
+            See whether the recorded request meets the configured access policy.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="Authorization consumes an externally authenticated principal"
-          description="This view verifies StateWake's deny-by-default role/operation/resource-state policy replay. It does not authenticate the caller, validate MFA/session/TLS, prove tenant isolation, or grant broader business authority."
+          message="Identity is supplied by the host"
+          description="This policy check does not authenticate the caller, verify MFA, sessions, TLS or tenant isolation, or grant broader authority."
         />
         <AccessAuthorizationPanel />
       </Space>

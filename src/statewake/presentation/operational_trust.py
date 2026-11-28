@@ -316,6 +316,14 @@ def build_validation_study_projection(
         "cases": [item.to_dict() for item in study.cases],
         "limitations": [
             *study.limitations,
+            "Verification coverage is historical field naming for declared checkability, not executed verification.",
+            *(
+                []
+                if study.study_id.startswith("paired-v2-")
+                else [
+                    "Historical study: comparator detection algorithms were not executed; rates are not comparable."
+                ]
+            ),
             "These measurements apply only to the recorded deterministic fixtures, workloads, and injected faults.",
             "This page does not run live benchmarks or generalize the results to untested systems.",
         ],

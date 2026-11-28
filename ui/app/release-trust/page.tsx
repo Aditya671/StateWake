@@ -8,10 +8,12 @@ export default function ReleaseTrustPage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Release trust</div>
-          <Title style={{ margin: "4px 0 8px" }}>Release Trust</Title>
+          <div className="sw-kicker">StateWake</div>
+          <Title style={{ margin: "4px 0 8px" }}>
+            Release verification
+          </Title>
           <Paragraph type="secondary" style={{ maxWidth: 800 }}>
-            Inspect structural release evidence, independently checked bytes, signer-authentication status, and human release decision without converting any one signal into publication authority.
+            Check release requirements, file integrity, signatures, approval and registry records separately.
           </Paragraph>
         </div>
         <ReleaseTrustPanel />

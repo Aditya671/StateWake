@@ -19,6 +19,7 @@ from ..services.persistence import atomic_write_text
 from ..services.reliability_claim_profile_service import (
     ClaimProfileEvaluation,
     evaluate_claim_profile,
+    evaluate_claim_profile_with_sources,
     load_claim_profile,
 )
 from ..services.reliability_evidence_service import (
@@ -341,8 +342,13 @@ def build_release_proof(
         else _default_release_proof_profile()
     )
     chain = load_reliability_evidence_chain(evidence_chain_path)
-    verify_reliability_evidence_chain(chain, root=evidence_root)
-    evaluation = evaluate_claim_profile(chain, selected)
+    if selected.required_ai_contract_types:
+        evaluation = evaluate_claim_profile_with_sources(
+            chain, selected, root=evidence_root
+        )
+    else:
+        verify_reliability_evidence_chain(chain, root=evidence_root)
+        evaluation = evaluate_claim_profile(chain, selected)
     if not evaluation.satisfied:
         raise ValueError(
             "claim profile was not satisfied: "
@@ -422,6 +428,7 @@ def build_release_proof(
         source_identities=_source_identities(chain),
         rationale=chain.decision_rationale,
         caveats=(
+            f"Claim profile assurance: {evaluation.assurance_level}. "
             "Verification establishes integrity and binding of supplied evidence; "
             "it does not establish external correctness of the AI system.",
             *(
