@@ -3,7 +3,7 @@
 - [Technical white paper (Markdown)](StateWake_Technical_White_Paper_v0.5.0.md)
 - [Technical white paper (PDF)](StateWake_Technical_White_Paper_v0.5.0.pdf)
 
-The Markdown and PDF editions are the supplied StateWake v0.5.0 technical white paper dated 5 October 2026. They remain the current architecture white-paper pair for the v0.5.0 capability baseline. The approved v0.5.1 patch source retains that architecture and adds release/CI/reliability hardening; it does not rename or rewrite the historical paper.
+The Markdown and PDF editions are the supplied StateWake v0.5.0 technical white paper dated 5 October 2026. They remain the current architecture white-paper pair for the v0.5.0 capability baseline. The v0.5.2 published release line retains that architecture and adds cumulative release/CI/reliability and evidence-contract hardening; it does not rename or rewrite the historical paper.
 
 ## Dependency errata
 

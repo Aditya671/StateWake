@@ -1,5 +1,11 @@
 "use client";
 
+import { stateFacetPresentation } from "@/lib/semantics/state";
+
+import { presentError } from "@/lib/semantics/errors";
+
+import { StateFacet } from "@/components/StateFacet";
+
 import {
   Alert,
   Button,
@@ -43,11 +49,10 @@ const STATUS_OPTIONS = [
   "assessed",
   "recovered",
   "reverified",
-].map((value) => ({ value, label: value }));
+].map((value) => ({ value, label: stateFacetPresentation(value).label }));
 
 function statusTag(status: string) {
-  const color = status === "reverified" ? "success" : status === "recovered" ? "processing" : "warning";
-  return <Tag color={color}>{status}</Tag>;
+  return <StateFacet value={status} />;
 }
 
 function IncidentCard({ item, onOpen }: { item: IncidentPortfolioItem; onOpen: () => void }) {
@@ -241,12 +246,8 @@ export function IncidentPortfolioPanel() {
         <Alert
           type={error.code === "INCIDENT_SOURCE_NOT_CONFIGURED" ? "info" : "error"}
           showIcon
-          message={
-            error.code === "INCIDENT_SOURCE_NOT_CONFIGURED"
-              ? "Incident evidence is not configured"
-              : "Incident investigation is unavailable"
-          }
-          description={error.message}
+          message={presentError(error).title}
+        description={presentError(error).description}
         />
       )}
 

@@ -7,6 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from statewake.utils.json_support import load_object
+from statewake.workspace import StateWakeWorkspace
 
 from ..domain.reliability_claim_profile import ReliabilityClaimProfile
 from ..domain.reliability_decision_basis import ReliabilityDecisionBasis
@@ -41,15 +42,23 @@ def build_reliability_decision_basis(
     *,
     basis_id: str | None = None,
     version: str | None = None,
+    workspace: StateWakeWorkspace | None = None,
 ) -> ReliabilityDecisionBasis:
     """Build a deterministic decision basis from a satisfied claim profile and chain.
 
     This preparation step intentionally occurs before state-transition/attestation binding,
     because those downstream artifacts bind the final evidence-chain digest.
     """
-    from ..services.reliability_claim_profile_service import evaluate_claim_profile
+    from ..services.reliability_claim_profile_service import (
+        evaluate_claim_profile,
+        evaluate_claim_profile_with_workspace,
+    )
 
-    evaluation = evaluate_claim_profile(chain, profile)
+    evaluation = (
+        evaluate_claim_profile(chain, profile)
+        if workspace is None
+        else evaluate_claim_profile_with_workspace(chain, profile, workspace)
+    )
     if not evaluation.satisfied:
         raise ValueError(
             "claim profile was not satisfied: "
@@ -69,6 +78,7 @@ def build_reliability_decision_basis(
     return ReliabilityDecisionBasis(
         format_version="1",
         basis_type="rule",
+        assurance_level=evaluation.assurance_level,
         basis_id=basis_id or f"claim-profile:{profile.profile_id}",
         version=version or profile.version,
         decision=chain.decision,
@@ -86,6 +96,7 @@ def prepare_reliability_decision_basis(
     output_chain_path: Path,
     basis_id: str | None = None,
     version: str | None = None,
+    workspace: StateWakeWorkspace | None = None,
 ) -> ReliabilityEvidenceChain:
     """Create and bind the claim-derived decision basis before downstream state/attestation binding."""
     if basis_path.parent.resolve() != output_chain_path.parent.resolve():
@@ -93,7 +104,7 @@ def prepare_reliability_decision_basis(
             "basis_path and output_chain_path must share the same parent so the chain stores a portable source name"
         )
     basis = build_reliability_decision_basis(
-        chain, profile, basis_id=basis_id, version=version
+        chain, profile, basis_id=basis_id, version=version, workspace=workspace
     )
     write_reliability_decision_basis(basis, basis_path)
     from dataclasses import replace

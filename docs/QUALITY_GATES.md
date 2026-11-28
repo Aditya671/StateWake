@@ -33,7 +33,7 @@ The required GitHub checks are stable by design:
 
 Supported Python/OS release compatibility is intentionally moved to the exact built-artifact matrix in Release Verification. `ubuntu-latest`/`windows-latest` are not used by required gates; explicit runner images prevent an upstream `*-latest` migration from silently changing the required baseline. A separate scheduled `Platform Canary` exercises Ubuntu 26.04 without becoming a merge requirement.
 
-Third-party GitHub Actions are pinned to full commit SHAs. `setup-uv` also pins the uv executable version; Dependabot monitors both `github-actions` and `uv` ecosystems and proposes reviewable upgrade PRs.
+Third-party GitHub Actions are pinned to full commit SHAs. `setup-uv` also pins the uv executable version; Dependency upgrades must be reviewed. The current source does not contain a Dependabot configuration; automated update streams are not established by this candidate.
 
 ## Status semantics
 

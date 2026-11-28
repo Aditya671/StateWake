@@ -8,19 +8,19 @@ export default function ProofBundlePage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Verify · Portable reliability proof</div>
+          <div className="sw-kicker">StateWake</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Reliability Proof Bundle & Portable Verification Investigation
+            Reliability proofs
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 960 }}>
-            Inspect one explicitly configured portable reliability proof bundle after StateWake independently re-verifies its operational manifest, packaged evidence relationships, outcome verification, lineage, and format-specific completeness requirements.
+            Inspect the configured proof package and independent verification result.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="A verified proof is not publication authority or external factual truth"
-          description="Reliability proof bundles are distinct from workspace portable dataset exports. Packaged trust material can establish internal portable consistency, but external trust in the packaged authority still belongs to the relying operator."
+          message="Verification has a defined scope"
+          description="Verified proof relationships do not establish external factual correctness, external trust or permission to act."
         />
         <ReliabilityProofPanel />
       </Space>

@@ -3,7 +3,7 @@ import { stateFacetPresentation } from "../lib/semantics/state";
 
 describe("stateFacetPresentation", () => {
   it("keeps unknown values neutral instead of inferring success", () => {
-    expect(stateFacetPresentation("brand-new-state")).toEqual({ label: "Unrecognized state: brand-new-state", tone: "default" });
+    expect(stateFacetPresentation("brand-new-state")).toEqual({ label: "Status unavailable (brand-new-state)", tone: "default" });
   });
 
   it("does not style requires-human-approval as success", () => {

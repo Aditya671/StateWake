@@ -1,14 +1,14 @@
 # StateWake v0.5.1 Release Notes
 
-**Status:** approved source release candidate / not yet published to PyPI. Version approval does not itself authorize tagging, GitHub Release creation, TestPyPI/PyPI publication, or registry reconciliation.
+**Status:** published release on [PyPI](https://pypi.org/project/statewake-ai/0.5.1/) and [GitHub](https://github.com/Aditya671/StateWake/releases/tag/v0.5.1/).
 
 ## Release lineage
 
-- Current published Production/Stable PyPI baseline: `v0.4.1`.
+- Preceding published Production/Stable PyPI baseline: `v0.4.1`.
 - Historical GitHub operational-trust release/tag: `v0.5.0` at commit `e26db67c3e590012eae8b5f705a8b6fcc8039101`.
-- Current approved candidate: `v0.5.1`. The v0.5.0 tag is never moved or reused.
+- Published successor: `v0.5.1` on both PyPI and GitHub. The v0.5.0 tag is never moved or reused.
 
-Because v0.5.0 was not the current PyPI baseline, the v0.5.1 package candidate carries the cumulative operational-trust capability line plus the post-tag hardening below.
+The v0.5.1 package release carries the cumulative operational-trust capability line plus the post-tag hardening below.
 
 ## Operational-trust capability carried forward
 
@@ -43,7 +43,7 @@ Because v0.5.0 was not the current PyPI baseline, the v0.5.1 package candidate c
 ### CI, build, and publication orchestration
 
 - Replaced the duplicated source mega-matrix with four stable required checks: `quality`, `tests-linux`, `portability-windows`, and `package`.
-- Pinned required runner images and third-party actions, pinned uv, and added controlled Dependabot streams rather than relying on silent `latest` drift.
+- Pinned required runner images and third-party actions, and pinned uv rather than relying on silent `latest` drift. Automated Dependabot streams are not established by the retained v0.5.1 source record.
 - Made Release Verification the sole distribution-build authority and made publication consume immutable artifacts from the exact successful verification run.
 - Added bounded Release Verification resolution to eliminate release-event races.
 - Consolidated publication into resolve → prepare → minimal protected OIDC publish → reconcile, keeping repository code out of the privileged uploader job.
@@ -58,4 +58,4 @@ Because v0.5.0 was not the current PyPI baseline, the v0.5.1 package candidate c
 
 ## Publication boundary
 
-A successful local candidate is not publication authorization. Before production publication, the exact v0.5.1 GitHub candidate must pass the four stable required checks, Release Verification must succeed for the exact tag commit, protected `testpypi`/`pypi` environments and Trusted Publisher configuration must be confirmed, and the existing publication authorization/permit and registry reconciliation lifecycle must complete.
+The release process requires the four stable CI checks, exact-tag Release Verification, protected environments, Trusted Publisher configuration, and publication authorization and registry reconciliation. Published status is recorded separately from proof of these individual controls. Exact release dates, GitHub commit identity, distribution digests and registry read-back evidence must come from the original external release records; they are not reconstructed from later source candidates.

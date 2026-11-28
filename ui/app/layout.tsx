@@ -5,8 +5,8 @@ import { StateWakeThemeProvider } from "@/components/StateWakeThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "StateWake inspection",
-  description: "StateWake verification report inspection and bounded human review",
+  title: "StateWake — reliability evidence",
+  description: "Inspect verification reports, evidence and recorded reviews",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

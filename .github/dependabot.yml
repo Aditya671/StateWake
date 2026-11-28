@@ -7,7 +7,7 @@ updates:
       day: "monday"
       time: "04:00"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
 
   - package-ecosystem: "uv"
     directory: "/"
@@ -16,4 +16,4 @@ updates:
       day: "monday"
       time: "04:30"
       timezone: "UTC"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0

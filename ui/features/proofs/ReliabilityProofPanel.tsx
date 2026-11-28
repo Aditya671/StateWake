@@ -1,5 +1,9 @@
 "use client";
 
+import { StateFacet } from "@/components/StateFacet";
+
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Card,
@@ -19,8 +23,7 @@ import type { ReliabilityProofInvestigationView } from "@/lib/api/dto";
 import { StateWakeApiError } from "@/lib/api/errors";
 
 function formatStatus(value: string) {
-  const color = value === "verified" ? "success" : value === "not-required-by-format" ? "default" : "warning";
-  return <Tag color={color}>{value}</Tag>;
+  return <StateFacet value={value} />;
 }
 
 export function ReliabilityProofPanel() {
@@ -64,14 +67,8 @@ export function ReliabilityProofPanel() {
       <Alert
         type={unconfigured || oversized ? "warning" : "error"}
         showIcon
-        message={
-          unconfigured
-            ? "Reliability proof bundle is not configured"
-            : oversized
-              ? "Reliability proof bundle exceeds the configured read limit"
-              : "Reliability proof bundle could not be verified"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -97,8 +94,8 @@ export function ReliabilityProofPanel() {
       <Alert
         type="success"
         showIcon
-        message="Portable reliability proof verified offline"
-        description="StateWake reproduced the packaged outcome verification from the bundle itself. This verifies the bounded proof relationships, not external factual correctness or human authorization."
+        message="Proof verified offline"
+        description="StateWake checked the outcome using the proof package. This verifies recorded relationships, not external facts or human permission."
       />
 
       <div className="sw-overview-grid">
@@ -108,7 +105,7 @@ export function ReliabilityProofPanel() {
         <Card className="sw-card" size="small"><Descriptions column={1} size="small"><Descriptions.Item label="Completeness">{formatStatus(data.completeness.status)}</Descriptions.Item><Descriptions.Item label="Required">{data.completeness.required_by_format ? "yes" : "no"}</Descriptions.Item></Descriptions></Card>
       </div>
 
-      <Card className="sw-panel-card" bordered={false} title="Proof identity and outcome">
+      <Card className="sw-panel-card" bordered={false} title="Proof details and outcome">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Bundle ID"><span className="sw-machine">{data.bundle.bundle_id}</span></Descriptions.Item>
           <Descriptions.Item label="Manifest ID"><span className="sw-machine">{data.bundle.manifest_id}</span></Descriptions.Item>
@@ -123,32 +120,32 @@ export function ReliabilityProofPanel() {
         </Descriptions>
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Portable verification boundary">
+      <Card className="sw-panel-card" bordered={false} title="What the proof establishes">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-          <Descriptions.Item label="Offline reverification">verified</Descriptions.Item>
+          <Descriptions.Item label="Offline verification">verified</Descriptions.Item>
           <Descriptions.Item label="Source set complete">yes</Descriptions.Item>
-          <Descriptions.Item label="Lineage closure">{data.lineage.status}</Descriptions.Item>
-          <Descriptions.Item label="Completeness witness">{data.completeness.status}</Descriptions.Item>
+          <Descriptions.Item label="Required source links">{formatStatus(data.lineage.status)}</Descriptions.Item>
+          <Descriptions.Item label="Evidence completeness record">{formatStatus(data.completeness.status)}</Descriptions.Item>
           <Descriptions.Item label="Trust context">{data.trust_context.present ? "present" : "not present"}</Descriptions.Item>
-          <Descriptions.Item label="Portable crypto consistency">{data.trust_context.portable_cryptographic_consistency_verified ? "verified" : "not applicable"}</Descriptions.Item>
+          <Descriptions.Item label="Packaged cryptographic consistency">{data.trust_context.portable_cryptographic_consistency_verified ? "verified" : "not applicable"}</Descriptions.Item>
           <Descriptions.Item label="External authority trust">not established by packaged authority material</Descriptions.Item>
-          <Descriptions.Item label="Publication/release authorization">not evaluated / not authorized</Descriptions.Item>
+          <Descriptions.Item label="Publication permission">not evaluated / not authorized</Descriptions.Item>
         </Descriptions>
         <Alert style={{ marginTop: 12 }} type="info" showIcon message={data.portable_dataset_boundary.note} />
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Packaged proof sources">
+      <Card className="sw-panel-card" bordered={false} title="Proof sources">
         {data.sources.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No material source references are recorded." /> : (
           <Table rowKey="reference_key" size="small" pagination={false} dataSource={data.sources} columns={sourceColumns} scroll={{ x: 920 }} />
         )}
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Proof artifacts">
+      <Card className="sw-panel-card" bordered={false} title="Evidence files">
         <Table rowKey="artifact_id" size="small" pagination={false} dataSource={data.artifacts} columns={artifactColumns} scroll={{ x: 980 }} />
       </Card>
 
       {data.trust_context.present ? (
-        <Card className="sw-panel-card" bordered={false} title="Packaged attestation trust context">
+        <Card className="sw-panel-card" bordered={false} title="Packaged signing trust">
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Signing key ID"><span className="sw-machine">{data.trust_context.signing_key_id}</span></Descriptions.Item>
             <Descriptions.Item label="Signing-key digest"><span className="sw-machine">{data.trust_context.signing_key_digest}</span></Descriptions.Item>

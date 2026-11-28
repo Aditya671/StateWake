@@ -510,6 +510,11 @@ def _add_proof_parsers(subparsers: _ParserAdder) -> None:
     parser.add_argument("--output-basis", type=Path, required=True)
     parser.add_argument("--output-chain", type=Path, required=True)
     parser.add_argument("--profile", default="release-evidence-complete")
+    parser.add_argument(
+        "--profile-workspace",
+        type=Path,
+        help="Existing workspace for content-backed AI contract preparation (read-only).",
+    )
 
     parser = subparsers.add_parser("release-proof")
     parser.add_argument("--attestation", type=Path, required=True)
@@ -1031,12 +1036,27 @@ def _run_decision_basis(args: argparse.Namespace) -> None:
     )
     if profile is None:
         profile = get_builtin_claim_profile(args.profile)
-    bound = prepare_reliability_decision_basis(
-        chain,
-        profile,
-        basis_path=args.output_basis,
-        output_chain_path=args.output_chain,
+    from contextlib import nullcontext
+
+    from statewake.services.reliability_decision_basis_service import (
+        load_reliability_decision_basis,
     )
+    from statewake.workspace import StateWakeWorkspace
+
+    workspace_context = (
+        StateWakeWorkspace.open_read_only(args.profile_workspace)
+        if args.profile_workspace is not None
+        else nullcontext()
+    )
+    with workspace_context as workspace:
+        bound = prepare_reliability_decision_basis(
+            chain,
+            profile,
+            basis_path=args.output_basis,
+            output_chain_path=args.output_chain,
+            workspace=workspace,
+        )
+    basis = load_reliability_decision_basis(args.output_basis)
     _json(
         {
             "chain_id": bound.chain_id,
@@ -1045,6 +1065,8 @@ def _run_decision_basis(args: argparse.Namespace) -> None:
             else bound.decision_basis_ref.to_dict(),
             "output_chain": str(args.output_chain),
             "output_basis": str(args.output_basis),
+            "assurance_level": basis.assurance_level,
+            "authorization": False,
         }
     )
 
@@ -1081,6 +1103,7 @@ def _run_release_proof(args: argparse.Namespace) -> None:
                 "id": evaluation.profile_id,
                 "version": evaluation.profile_version,
                 "satisfied": evaluation.satisfied,
+                "assurance_level": evaluation.assurance_level,
             },
             "report": report.to_dict(),
         }

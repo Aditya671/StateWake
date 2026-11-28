@@ -39,10 +39,16 @@ def test_reference_source_cannot_supply_contract_identity() -> None:
 
 
 def test_declared_fault_is_not_counted_without_observed_rejection() -> None:
+    clean = run_validation_case("tool_action", "statewake_full")
     result = run_validation_case(
         "tool_action", "statewake_full", ("missing_tool_authorization",)
     )
-    assert "missing_tool_authorization" not in result.detected_faults
+    assert clean.observed_alerts is not None
+    assert "missing_tool_authorization" not in clean.observed_alerts
+    assert result.observed_alerts is not None
+    assert "missing_tool_authorization" in result.observed_alerts
+    assert "missing_tool_authorization" in result.detected_faults
+    assert result.profile_satisfied is False
 
 
 def test_nested_sensitive_values_are_redacted() -> None:

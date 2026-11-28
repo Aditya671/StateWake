@@ -9,20 +9,19 @@ export default function HomePage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Inspection</div>
+          <div className="sw-kicker">StateWake</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Claim workbench
+            Overview
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 760 }}>
-            Inspect one canonical StateWake verification report without changing its
-            verification, approval, or publication state.
+            See verification results, missing evidence and reports that need human decisions.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="Evidence-backed overview and human review"
-          description="Overview cards are computed from canonical verification-report records. Claim detail, comparison, history, append-only review statements, and explicitly configured HumanApprovalContract writes remain separate from machine verification and publication."
+          message="Verification and approval are separate"
+          description="Report counts come from stored verification reports. Reviewing or approving a report does not change verification or publish a release."
         />
         <OverviewPanel />
         <ClaimLookup />

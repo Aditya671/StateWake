@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -101,11 +103,15 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
   const [selectedNode, setSelectedNode] = useState<EvidenceTraceNode | null>(null);
 
   useEffect(() => {
-    if (!active || trace !== null) return;
+    if (!active) return;
     const controller = new AbortController();
     setLoading(true);
+    setError(null);
+    setTrace(null);
+    setSelectedNode(null);
     getEvidenceTrace(recordId, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return;
         setTrace(value);
         setError(null);
       })
@@ -127,7 +133,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [active, recordId, trace]);
+  }, [active, recordId]);
 
   const nodesById = useMemo(
     () => new Map((trace?.nodes ?? []).map((node) => [node.node_id, node])),
@@ -174,8 +180,8 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
       <Alert
         type="error"
         showIcon
-        message="Evidence trace unavailable"
-        description={`${error.code}: ${error.message}`}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -194,31 +200,31 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
       </Space>
 
       <div className="sw-summary-grid">
-        <Card size="small" className="sw-card" title="Receipt integrity">
+        <Card size="small" className="sw-card" title="Receipt verification">
           <Typography.Title level={3} style={{ margin: 0 }}>
             {trace.assurance_summary.receipt_integrity_verified}/{trace.assurance_summary.receipts_resolved}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Canonical receipts whose deterministic identity and digest parsed successfully.
+            Receipts whose recorded identity and fingerprint were checked.
           </Typography.Text>
         </Card>
-        <Card size="small" className="sw-card" title="Artifact bytes">
+        <Card size="small" className="sw-card" title="File integrity">
           <Typography.Title level={3} style={{ margin: 0 }}>
             {trace.assurance_summary.artifact_integrity_verified}/{trace.assurance_summary.receipts_resolved}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Content-addressed artifacts re-read and verified against their recorded SHA-256.
+            Files checked against their recorded SHA-256 fingerprints.
           </Typography.Text>
         </Card>
-        <Card size="small" className="sw-card" title="Admission binding">
+        <Card size="small" className="sw-card" title="Evidence registration">
           <Typography.Title level={3} style={{ margin: 0 }}>
             {trace.assurance_summary.admission_verified}/{trace.assurance_summary.receipts_resolved}
           </Typography.Title>
           <Typography.Text type="secondary">
-            Receipts whose persisted receipt and artifact satisfy the canonical admission contract.
+            Stored receipts and files that meet the evidence registration requirements.
           </Typography.Text>
         </Card>
-        <Card size="small" className="sw-card" title="Producer authentication">
+        <Card size="small" className="sw-card" title="Source identity verification">
           <Tag>not recorded</Tag>
           <Typography.Paragraph type="secondary" style={{ marginTop: 10, marginBottom: 0 }}>
             Producer identity is recorded, but detached signatures and independent producer trust keys are not persisted in this workspace view.
@@ -237,7 +243,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
         <Alert
           type="warning"
           showIcon
-          message="Workspace resolution is partial"
+          message="Some evidence links could not be checked"
           description={`Inspected ${trace.workspace_scan.records_scanned} receipt records from ${trace.workspace_scan.records_available} available receipts within the configured bound. Unresolved identities are not evidence of absence.`}
         />
       )}
@@ -258,11 +264,11 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
         </Card>
       )}
 
-      <Card className="sw-card" title="Recorded relationship overview">
+      <Card className="sw-card" title="Evidence connections">
         <RelationshipMap trace={trace} />
       </Card>
 
-      <Card className="sw-card" title="Relationship table">
+      <Card className="sw-card" title="All recorded connections">
         <Table
           rowKey="edge_id"
           pagination={{ pageSize: 12, hideOnSinglePage: true }}
@@ -276,7 +282,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
       <Alert
         type="info"
         showIcon
-        message="Interpretation boundary"
+        message="What this evidence establishes"
         description={trace.limitations.join(" ")}
       />
 
@@ -295,7 +301,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
             <Descriptions.Item label="Integrity">{selectedNode.integrity_status}</Descriptions.Item>
             <Descriptions.Item label="Availability">{selectedNode.availability}</Descriptions.Item>
             {selectedNode.receipt_integrity_status && (
-              <Descriptions.Item label="Receipt integrity">
+              <Descriptions.Item label="Receipt verification">
                 <Tag>{selectedNode.receipt_integrity_status}</Tag>
               </Descriptions.Item>
             )}
@@ -310,7 +316,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
               </Descriptions.Item>
             )}
             {selectedNode.producer_authentication_status && (
-              <Descriptions.Item label="Producer authentication">
+              <Descriptions.Item label="Source identity verification">
                 <Tag>{selectedNode.producer_authentication_status}</Tag>
               </Descriptions.Item>
             )}
@@ -345,7 +351,7 @@ export function EvidenceTracePanel({ recordId, active }: { recordId: string; act
               <Descriptions.Item label="Captured at">{selectedNode.captured_at}</Descriptions.Item>
             )}
             {selectedNode.artifact_size !== null && (
-              <Descriptions.Item label="Artifact bytes">{selectedNode.artifact_size}</Descriptions.Item>
+              <Descriptions.Item label="File integrity">{selectedNode.artifact_size}</Descriptions.Item>
             )}
           </Descriptions>
         )}

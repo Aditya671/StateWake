@@ -2,9 +2,9 @@
 
 ## Source and public release versions
 
-**Current source version: StateWake v0.5.1**
+**Current source version: StateWake v0.5.2**
 
-**Current published public release: StateWake v0.4.1**
+**Current published public release (PyPI and GitHub): StateWake v0.5.2**
 
 PyPI maturity classifier: `Development Status :: 5 - Production/Stable`.
 
@@ -18,14 +18,16 @@ The public release sequence represented by this repository includes:
 
 - **v0.1.1** — Production/Stable packaging promotion of the v0.1.0 public package baseline. The supplied released source record is retained under `docs/releases/v0.1.1/`.
 - **v0.2.0** — cybersecurity capability completion through V3 Tier 15.
-- **v0.4.0** — Persistence & Dataset Architecture completion through Tier 15.
-- **v0.4.1** — current published Production/Stable reliability and integration update.
+- **v0.3.0** — historical Persistence & Dataset Architecture source release through Tier 15; external publication not established.
+- **v0.4.0** — AI Systems Seven-Phase Roadmap completion.
+- **v0.4.1** — prior published Production/Stable reliability and integration update.
 - **v0.5.0** — historical GitHub operational-trust tag/release at its original source revision; it is not reused.
-- **v0.5.1** — approved current patch candidate for cumulative operational-trust capability plus post-tag reliability, CI/release orchestration, and production-readiness hardening; not yet published to PyPI.
+- **v0.5.1** — published PyPI and GitHub patch release for operational trust and release hardening.
+- **v0.5.2** — published PyPI and GitHub patch release carrying RCA evidence-contract and assurance corrections, improved validation and UI presentation.
 
 ## Current scope
 
-The published v0.4.1 release preserves the v0.4.0 baseline and incorporates the v0.4.1 reliability, native integration, security-assurance, workspace, and release-evidence updates recorded in the changelog. The workspace provides durable operational indexing, historical query/projection, tabular and portable exports, lifecycle/retention orchestration, integrity verification, analytical access, backend abstraction, and production workspace operations.
+The published v0.5.2 release carries forward the v0.4.1 reliability, integration and workspace updates, cumulative v0.5.0 operational-trust capabilities and v0.5.1 cross-platform and publication hardening, together with v0.5.2 evidence assurance, validation and UI improvements. The workspace provides durable operational indexing, historical query/projection, tabular and portable exports, lifecycle/retention orchestration, integrity verification, analytical access, backend abstraction, and production workspace operations. Publication is maintainer-confirmed; exact remote artifact identity and individual governance checks are separate evidence.
 
 ## Release boundary for future versions
 

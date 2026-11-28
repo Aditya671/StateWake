@@ -1,6 +1,6 @@
 """Public package API for StateWake's stabilized reliability lifecycle."""
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 __public_api_contract_version__ = "1"
 
 from statewake.adapters.first_party_evidence import (
@@ -102,6 +102,8 @@ from statewake.services.release_proof_service import (
 from statewake.services.reliability_claim_profile_service import (
     ClaimProfileEvaluation,
     evaluate_claim_profile,
+    evaluate_claim_profile_with_sources,
+    evaluate_claim_profile_with_workspace,
     get_builtin_claim_profile,
     list_builtin_claim_profiles,
     load_claim_profile,
@@ -170,6 +172,8 @@ __all__ = [
     "build_release_proof",
     "build_reliability_decision_basis",
     "evaluate_claim_profile",
+    "evaluate_claim_profile_with_workspace",
+    "evaluate_claim_profile_with_sources",
     "get_builtin_claim_profile",
     "list_builtin_claim_profiles",
     "load_claim_profile",

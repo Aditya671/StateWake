@@ -1,5 +1,9 @@
 "use client";
 
+import { StateFacet } from "@/components/StateFacet";
+
+import { presentError } from "@/lib/semantics/errors";
+
 import { Alert, Card, Col, Descriptions, Empty, Row, Skeleton, Space, Table, Tag, Typography } from "antd";
 import type { TableColumnsType } from "antd";
 import { useEffect, useMemo, useState } from "react";
@@ -73,14 +77,8 @@ export function AccessAuthorizationPanel() {
       <Alert
         type={unconfigured ? "warning" : "error"}
         showIcon
-        message={
-          unconfigured
-            ? "Authorization context is not configured"
-            : oversized
-              ? "Authorization context exceeds the configured read boundary"
-              : "Authorization context could not be replay-verified"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -91,17 +89,17 @@ export function AccessAuthorizationPanel() {
       <Alert
         type={view.decision.allowed ? "success" : "warning"}
         showIcon
-        message={view.decision.allowed ? "StateWake policy replay allowed this exact request" : "StateWake policy replay denied this exact request"}
+        message={view.decision.allowed ? "Allowed by the recorded access policy" : "Denied by the recorded access policy"}
         description={`Reason: ${view.decision.reason}. This is a StateWake resource/operation/state authorization result over an externally authenticated principal—not authentication, IAM, or business approval.`}
       />
 
       <Row gutter={[12, 12]}>
         <Col xs={24} lg={12}>
-          <Card className="sw-card" size="small" title="Principal + request context">
+          <Card className="sw-card" size="small" title="Identity and request">
             <Descriptions bordered size="small" column={1}>
-              <Descriptions.Item label="Principal identity"><span className="sw-machine">SHA-256 {view.principal.principal_id_digest}</span></Descriptions.Item>
-              <Descriptions.Item label="Principal status">{view.principal.status}</Descriptions.Item>
-              <Descriptions.Item label="Active at request">{view.principal.active_at_request ? "yes" : "no"}</Descriptions.Item>
+              <Descriptions.Item label="User or service identity"><span className="sw-machine">SHA-256 {view.principal.principal_id_digest}</span></Descriptions.Item>
+              <Descriptions.Item label="Identity status">{view.principal.status}</Descriptions.Item>
+              <Descriptions.Item label="Active when requested">{view.principal.active_at_request ? "yes" : "no"}</Descriptions.Item>
               <Descriptions.Item label="Roles"><Space wrap>{view.principal.roles.map((role) => <Tag key={role}>{role}</Tag>)}</Space></Descriptions.Item>
               <Descriptions.Item label="Operation">{view.request.operation}</Descriptions.Item>
               <Descriptions.Item label="Resource state">{view.request.resource_state}</Descriptions.Item>
@@ -111,15 +109,15 @@ export function AccessAuthorizationPanel() {
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card className="sw-card" size="small" title="Evaluation trace">
+          <Card className="sw-card" size="small" title="Policy checks">
             <Descriptions bordered size="small" column={1}>
               <Descriptions.Item label="Deny by default">yes</Descriptions.Item>
-              <Descriptions.Item label="Principal active">{view.evaluation.principal_active ? "yes" : "no"}</Descriptions.Item>
+              <Descriptions.Item label="Identity active">{view.evaluation.principal_active ? "yes" : "no"}</Descriptions.Item>
               <Descriptions.Item label="Resource scope match">{view.evaluation.resource_scope_match ? "yes" : "no"}</Descriptions.Item>
-              <Descriptions.Item label="Matching grants">{view.evaluation.matching_grant_count}</Descriptions.Item>
-              <Descriptions.Item label="Policy replay">verified</Descriptions.Item>
+              <Descriptions.Item label="Matching permissions">{view.evaluation.matching_grant_count}</Descriptions.Item>
+              <Descriptions.Item label="Policy check reproduced">verified</Descriptions.Item>
               <Descriptions.Item label="Recorded decision">{view.evaluation.recorded_decision_present ? "present and replay-verified" : "not supplied"}</Descriptions.Item>
-              <Descriptions.Item label="Result">{view.decision.allowed ? <Tag color="success">ALLOW</Tag> : <Tag color="error">DENY</Tag>}</Descriptions.Item>
+              <Descriptions.Item label="Result">{view.decision.allowed ? <StateFacet value="ALLOW" /> : <StateFacet value="DENY" />}</Descriptions.Item>
               <Descriptions.Item label="Matched role">{view.decision.matched_role ?? "none"}</Descriptions.Item>
             </Descriptions>
           </Card>
@@ -155,16 +153,16 @@ export function AccessAuthorizationPanel() {
         />
       </Card>
 
-      <Card className="sw-card" size="small" title="Authorization boundary">
+      <Card className="sw-card" size="small" title="What was checked">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-          <Descriptions.Item label="Identity provider">external host</Descriptions.Item>
+          <Descriptions.Item label="Identity provider (external)">external host</Descriptions.Item>
           <Descriptions.Item label="Principal authentication evaluated">no</Descriptions.Item>
           <Descriptions.Item label="Session validity evaluated">no</Descriptions.Item>
           <Descriptions.Item label="MFA evaluated">no</Descriptions.Item>
           <Descriptions.Item label="TLS evaluated">no</Descriptions.Item>
           <Descriptions.Item label="Tenant isolation evaluated">no</Descriptions.Item>
-          <Descriptions.Item label="StateWake acting as IAM provider">no</Descriptions.Item>
-          <Descriptions.Item label="Broader business authorization inferred">no</Descriptions.Item>
+          <Descriptions.Item label="StateWake provides identity management">no</Descriptions.Item>
+          <Descriptions.Item label="Broader business permission established">no</Descriptions.Item>
         </Descriptions>
       </Card>
 

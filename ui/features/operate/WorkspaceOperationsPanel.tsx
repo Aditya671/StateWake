@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import { Alert, Button, Card, Descriptions, List, Skeleton, Space, Table, Typography } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { StateIdentityCard, StateMetricCard, StateStatusCard } from "@/components/cards/StateWakeCards";
@@ -43,7 +45,7 @@ export function WorkspaceOperationsPanel() {
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return;
-        setError(caught instanceof StateWakeApiError ? caught.message : "Workspace operations could not be loaded.");
+        setError(caught instanceof StateWakeApiError ? presentError(caught).description : "Workspace operations could not be loaded.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -65,18 +67,18 @@ export function WorkspaceOperationsPanel() {
       <Alert
         type="info"
         showIcon
-        message="Read-only operational inspection"
-        description="This view opens the existing SQLite workspace in read-only mode. It does not create locks, enable WAL, migrate, restore, delete, export, repair, or mutate workspace state."
+        message="Read-only workspace view"
+        description="This view reads stored workspace information. It cannot change records, migrate data, restore backups, delete, export or repair anything."
       />
-      {error ? <Alert type="warning" showIcon message="Page refresh failed" description={error} /> : null}
+      {error ? <Alert type="warning" showIcon message="Refresh failed — showing previous results" description={error} /> : null}
 
       <div className="sw-overview-grid">
-        <StateStatusCard title="Workspace health" value={data.health.healthy ? "verified" : "not-verified"} eyebrow="Integrity">
+        <StateStatusCard title="Workspace integrity" value={data.health.healthy ? "verified" : "not-verified"} eyebrow="Integrity">
           <Typography.Text type="secondary">{data.health.status} · {data.health.issues.length} issue(s)</Typography.Text>
         </StateStatusCard>
         <StateMetricCard label="Records" value={data.records.total_count} helper={`${data.health.checked_records} checked`} tone="info" />
-        <StateMetricCard label="Workspace storage" value={bytes(data.storage.total_bytes)} helper={`${bytes(data.storage.database_bytes)} database`} />
-        <StateMetricCard label="Legal holds" value={data.lifecycle.legal_holds_in_page} helper={`Current page of ${data.records.total_count} records`} tone={data.lifecycle.legal_holds_in_page ? "warning" : "neutral"} />
+        <StateMetricCard label="Storage used" value={bytes(data.storage.total_bytes)} helper={`${bytes(data.storage.database_bytes)} database`} />
+        <StateMetricCard label="Legal holds on this page" value={data.lifecycle.legal_holds_in_page} helper={`Current page of ${data.records.total_count} records`} tone={data.lifecycle.legal_holds_in_page ? "warning" : "neutral"} />
       </div>
 
       <div className="sw-grid">
@@ -85,22 +87,22 @@ export function WorkspaceOperationsPanel() {
       </div>
 
       <div className="sw-grid">
-        <Card className="sw-panel-card" bordered={false} title="Integrity accounting">
+        <Card className="sw-panel-card" bordered={false} title="Integrity checks">
           <Descriptions column={1} size="small">
             <Descriptions.Item label="Receipts checked">{data.health.checked_receipts}</Descriptions.Item>
             <Descriptions.Item label="Artifacts checked">{data.health.checked_artifacts}</Descriptions.Item>
             <Descriptions.Item label="Exports checked">{data.health.checked_exports}</Descriptions.Item>
-            <Descriptions.Item label="Orphan artifacts">{data.health.orphan_counts.artifacts}</Descriptions.Item>
-            <Descriptions.Item label="Orphan receipts">{data.health.orphan_counts.receipts}</Descriptions.Item>
-            <Descriptions.Item label="Orphan exports">{data.health.orphan_counts.exports}</Descriptions.Item>
+            <Descriptions.Item label="Unlinked evidence files">{data.health.orphan_counts.artifacts}</Descriptions.Item>
+            <Descriptions.Item label="Unlinked receipts">{data.health.orphan_counts.receipts}</Descriptions.Item>
+            <Descriptions.Item label="Unlinked exports">{data.health.orphan_counts.exports}</Descriptions.Item>
           </Descriptions>
         </Card>
-        <Card className="sw-panel-card" bordered={false} title="Lifecycle & migration">
+        <Card className="sw-panel-card" bordered={false} title="Retention and schema">
           <Descriptions column={1} size="small">
             <Descriptions.Item label="Migration status">{data.migration.status}</Descriptions.Item>
             <Descriptions.Item label="Schema version">{data.migration.current_schema_version}</Descriptions.Item>
             <Descriptions.Item label="Retention rows">{data.lifecycle.retention_rows_in_snapshot}</Descriptions.Item>
-            <Descriptions.Item label="Deletion tombstones">{data.lifecycle.deletion_tombstones}</Descriptions.Item>
+            <Descriptions.Item label="Deletion records">{data.lifecycle.deletion_tombstones}</Descriptions.Item>
             <Descriptions.Item label="Backup history">{data.backup.history_status}</Descriptions.Item>
             <Descriptions.Item label="Restore eligibility">{data.backup.restore_eligibility}</Descriptions.Item>
           </Descriptions>
@@ -157,7 +159,7 @@ export function WorkspaceOperationsPanel() {
         />
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Recorded exports">
+      <Card className="sw-panel-card" bordered={false} title="Stored exports">
         <Typography.Paragraph type="secondary">Supported formats: {data.exports.supported_formats.join(", ")}. Output paths and raw query definitions are intentionally omitted.</Typography.Paragraph>
         <Table
           rowKey={(row) => row.export_id}
