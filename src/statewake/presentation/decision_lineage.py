@@ -219,6 +219,7 @@ def build_decision_lineage_investigation(
         decision_basis_payload = {
             "present": True,
             "basis_type": basis.basis_type,
+            "assurance_level": basis.assurance_level or "unspecified",
             "basis_id": basis.basis_id,
             "version": basis.version,
             "digest": basis.digest,

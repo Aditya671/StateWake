@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -34,15 +36,16 @@ export function ClaimHistoryPanel({
   const [history, setHistory] = useState<ClaimHistory | null>(null);
   const [error, setError] = useState<StateWakeApiError | null>(null);
   const [loading, setLoading] = useState(false);
-  const [attempted, setAttempted] = useState(false);
 
   useEffect(() => {
-    if (!active || attempted) return;
+    if (!active) return;
     const controller = new AbortController();
-    setAttempted(true);
     setLoading(true);
+    setError(null);
+    setHistory(null);
     getClaimHistory(recordId, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return;
         setHistory(value);
         setError(null);
       })
@@ -64,8 +67,9 @@ export function ClaimHistoryPanel({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [active, attempted, recordId]);
+  }, [active, recordId]);
 
+  if (!active) return null;
   if (loading) return <Skeleton active paragraph={{ rows: 6 }} />;
   if (error?.code === "HISTORY_NOT_CONFIGURED") {
     return (
@@ -73,8 +77,8 @@ export function ClaimHistoryPanel({
         <Alert
           type="info"
           showIcon
-          message="Reliability-state history is not configured"
-          description="StateWake is not inferring a timeline from report timestamps. Configure an existing authoritative reliability-state history file to enable this read-only view."
+          message="No history source configured"
+          description="Ask your administrator to connect the recorded history. Report timestamps alone do not establish a timeline."
         />
         <CompareCard recordId={recordId} />
       </Space>
@@ -85,26 +89,26 @@ export function ClaimHistoryPanel({
       <Alert
         type="error"
         showIcon
-        message="Recorded history could not be verified"
-        description={`${error.code}: ${error.message}`}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
   if (!history) {
-    return active ? <Empty description="No history response returned" /> : null;
+    return active ? <Empty description="History has not loaded" /> : null;
   }
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <div className="sw-summary-grid">
         <StateMetricCard
-          label="Recorded transitions"
+          label="Recorded changes"
           value={history.recorded_count}
-          helper="Exact candidate identity + digest matches only"
+          helper="Only exact candidate ID and fingerprint matches"
           tone={history.recorded_count > 0 ? "info" : "neutral"}
         />
         <StateMetricCard
-          label="Timeline items shown"
+          label="Timeline entries"
           value={history.items.length}
           helper="Authoritative recorded transitions; no inferred events"
           tone={history.items.length > 0 ? "success" : "neutral"}
@@ -118,8 +122,8 @@ export function ClaimHistoryPanel({
       <Alert
         type="info"
         showIcon
-        message="Candidate-bound recorded history"
-        description="Only transitions whose recorded evidence-chain identity and digest match this exact report candidate are shown."
+        message="History for this candidate"
+        description="Only recorded changes linked to this exact candidate are shown."
       />
       {history.items.length === 0 ? (
         <Empty description="No matching reliability-state transitions were recorded in the configured history" />
@@ -176,7 +180,7 @@ function CompareCard({ recordId }: { recordId: string }) {
   return (
     <Card size="small" title="Compare with another report" className="sw-card">
       <Typography.Paragraph type="secondary">
-        Comparison is direct by two durable report receipt IDs. StateWake does not scan the workspace or choose a “latest” candidate on your behalf.
+        Choose another report by its ID. StateWake will not automatically select a newer report.
       </Typography.Paragraph>
       <Form<{ otherRecordId: string }>
         layout="vertical"
@@ -187,7 +191,7 @@ function CompareCard({ recordId }: { recordId: string }) {
         }}
       >
         <Form.Item
-          label="Other report receipt ID"
+          label="Other report ID"
           name="otherRecordId"
           rules={[
             { required: true, message: "Enter another report receipt ID" },

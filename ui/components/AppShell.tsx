@@ -46,39 +46,36 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sider className="sw-sidebar" width={248} breakpoint="lg" collapsedWidth={0}>
         <div className="sw-brand">
           <div className="sw-brand-name">StateWake</div>
-          <div className="sw-brand-subtitle">v0.5.1 · evidence + operational trust</div>
+          <div className="sw-brand-subtitle">v0.5.2 · Reliability evidence</div>
         </div>
         <Menu
           theme="dark"
           mode="inline"
           selectedKeys={[selected]}
           items={[
-            { key: "lookup", label: "Claim lookup" },
-            { key: "catalog", label: "Claim catalog" },
-            { key: "incidents", label: "Incident investigation" },
-            { key: "capture-health", label: "Capture health" },
-            { key: "security-assurance", label: "Security assurance" },
-            { key: "assurance-decision", label: "Assurance decision" },
-            { key: "authorization-policy", label: "Access & authorization" },
-            { key: "data-governance", label: "Data governance" },
-            { key: "attestation-trust", label: "Attestation trust" },
-            { key: "proof-bundle", label: "Reliability proof" },
-            { key: "decision-lineage", label: "Decision lineage" },
-            {
-              key: "claim",
-              label: "Claim workbench",
-              disabled: !pathname.startsWith("/claims/"),
-            },
-            {
-              key: "evidence",
-              label: "Evidence explorer",
-              disabled: !pathname.startsWith("/claims/"),
-            },
-            { key: "compare", label: "Compare reports" },
-            { type: "divider" },
-            { key: "release-trust", label: "Release Trust" },
-            { key: "validation", label: "Validation Study" },
-            { key: "workspace", label: "Workspace Operations" },
+            { key: "lookup", label: "Overview" },
+            { type: "group", label: "Investigate", children: [
+              { key: "catalog", label: "Reports" },
+              { key: "compare", label: "Compare reports" },
+              { key: "incidents", label: "Incidents" },
+              { key: "capture-health", label: "Evidence capture" },
+              { key: "decision-lineage", label: "Decision history & evidence" },
+              { key: "claim", label: "Report details", disabled: !pathname.startsWith("/claims/") },
+              { key: "evidence", label: "Report evidence", disabled: !pathname.startsWith("/claims/") },
+            ] },
+            { type: "group", label: "Security & trust", children: [
+              { key: "security-assurance", label: "Security audit" },
+              { key: "assurance-decision", label: "Security decisions" },
+              { key: "authorization-policy", label: "Access checks" },
+              { key: "data-governance", label: "Data governance" },
+              { key: "attestation-trust", label: "Signatures & trust" },
+              { key: "proof-bundle", label: "Reliability proofs" },
+            ] },
+            { type: "group", label: "Operations", children: [
+              { key: "release-trust", label: "Release verification" },
+              { key: "validation", label: "Test results" },
+              { key: "workspace", label: "Workspace" },
+            ] },
           ]}
           onClick={({ key }) => {
             if (key === "lookup") router.push("/");
@@ -107,9 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Typography.Paragraph
             style={{ color: "#9ba8b8", marginTop: 12, fontSize: 12 }}
           >
-            Canonical evidence, decision lineage, incident recovery, capture failures, deployment security audit, assurance decisions, identity-bound authorization, data governance, attestation trust, portable reliability proofs, release trust, validation studies, workspace operations,
-            history, and comparison remain bounded by their source authorities. Review statements
-            are append-only; scoped approval and publication authority remain separate.
+            Inspect evidence, decisions and recovery. Reviews and approvals are recorded separately.
           </Typography.Paragraph>
         </div>
       </Sider>

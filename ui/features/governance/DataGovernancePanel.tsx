@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import { Alert, Card, Col, Descriptions, Empty, Row, Skeleton, Space, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { getDataGovernance } from "@/lib/api/client";
@@ -22,11 +24,11 @@ function LifecycleDecisionCard({
       <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
         <Descriptions.Item label="Sensitivity">{decision.sensitivity}</Descriptions.Item>
         <Descriptions.Item label="Policy">{decision.policy_id}</Descriptions.Item>
-        <Descriptions.Item label="Retention deadline">{decision.retain_until ?? "no maximum retention"}</Descriptions.Item>
+        <Descriptions.Item label="Keep until">{decision.retain_until ?? "no maximum retention"}</Descriptions.Item>
         <Descriptions.Item label="Expired">{decisionTag(decision.expired, "yes", "no")}</Descriptions.Item>
-        <Descriptions.Item label="Storage">{decisionTag(decision.storage_allowed, "allowed", "blocked")}</Descriptions.Item>
+        <Descriptions.Item label="Storage eligibility">{decisionTag(decision.storage_allowed, "allowed", "blocked")}</Descriptions.Item>
         <Descriptions.Item label="Telemetry">{decisionTag(decision.telemetry_allowed, "allowed", "excluded")}</Descriptions.Item>
-        <Descriptions.Item label="Disclosure">{decisionTag(decision.disclosure_allowed, "allowed", "blocked")}</Descriptions.Item>
+        <Descriptions.Item label="Sharing eligibility">{decisionTag(decision.disclosure_allowed, "allowed", "blocked")}</Descriptions.Item>
         <Descriptions.Item label="Deletion eligibility">{decisionTag(decision.deletion_allowed, "eligible", "not eligible")}</Descriptions.Item>
       </Descriptions>
       {decision.reasons.length > 0 ? (
@@ -81,14 +83,8 @@ export function DataGovernancePanel() {
       <Alert
         type={unconfigured ? "warning" : "error"}
         showIcon
-        message={
-          unconfigured
-            ? "Data lifecycle context is not configured"
-            : oversized
-              ? "Lifecycle context exceeds the configured read boundary"
-              : "Lifecycle policy context could not be verified against workspace state"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -115,10 +111,10 @@ export function DataGovernancePanel() {
 
       <Row gutter={[12, 12]}>
         <Col xs={24} lg={12}>
-          <Card className="sw-card" size="small" title="Governed workspace object">
+          <Card className="sw-card" size="small" title="Data item">
             <Descriptions bordered size="small" column={1}>
-              <Descriptions.Item label="Object kind">{view.object.kind}</Descriptions.Item>
-              <Descriptions.Item label="Object identity"><span className="sw-machine">SHA-256 {view.object.object_id_digest}</span></Descriptions.Item>
+              <Descriptions.Item label="Data type">{view.object.kind}</Descriptions.Item>
+              <Descriptions.Item label="Data item identity"><span className="sw-machine">SHA-256 {view.object.object_id_digest}</span></Descriptions.Item>
               <Descriptions.Item label="Sensitivity">{view.object.sensitivity}</Descriptions.Item>
               <Descriptions.Item label="Created">{view.object.created_at}</Descriptions.Item>
               <Descriptions.Item label="Original digest">{view.object.original_digest ? <span className="sw-machine">{view.object.original_digest}</span> : "not recorded"}</Descriptions.Item>
@@ -131,9 +127,9 @@ export function DataGovernancePanel() {
               <Descriptions.Item label="Policy ID">{view.policy.policy_id}</Descriptions.Item>
               <Descriptions.Item label="Purpose">{view.policy.purpose}</Descriptions.Item>
               <Descriptions.Item label="Maximum retention">{view.policy.max_retention_days === null ? "unbounded" : `${view.policy.max_retention_days} day(s)`}</Descriptions.Item>
-              <Descriptions.Item label="Storage ceiling">{view.policy.storage_max_sensitivity}</Descriptions.Item>
-              <Descriptions.Item label="Telemetry ceiling">{view.policy.telemetry_max_sensitivity}</Descriptions.Item>
-              <Descriptions.Item label="Disclosure ceiling">{view.policy.disclosure_max_sensitivity}</Descriptions.Item>
+              <Descriptions.Item label="Maximum sensitivity for storage">{view.policy.storage_max_sensitivity}</Descriptions.Item>
+              <Descriptions.Item label="Maximum sensitivity for telemetry">{view.policy.telemetry_max_sensitivity}</Descriptions.Item>
+              <Descriptions.Item label="Maximum sensitivity for sharing">{view.policy.disclosure_max_sensitivity}</Descriptions.Item>
             </Descriptions>
           </Card>
         </Col>
@@ -154,8 +150,8 @@ export function DataGovernancePanel() {
               <Descriptions.Item label="Redacted metadata keys">{view.privacy_governance_runtime.privacy_policy.redact_key_count}</Descriptions.Item>
               <Descriptions.Item label="Regex redaction rules">{view.privacy_governance_runtime.privacy_policy.regex_rule_count}</Descriptions.Item>
               <Descriptions.Item label="Evidence governance policy">{view.privacy_governance_runtime.evidence_policy.policy_id}</Descriptions.Item>
-              <Descriptions.Item label="Storage ceiling">{view.privacy_governance_runtime.evidence_policy.storage_max_sensitivity}</Descriptions.Item>
-              <Descriptions.Item label="Telemetry ceiling">{view.privacy_governance_runtime.evidence_policy.telemetry_max_sensitivity}</Descriptions.Item>
+              <Descriptions.Item label="Maximum sensitivity for storage">{view.privacy_governance_runtime.evidence_policy.storage_max_sensitivity}</Descriptions.Item>
+              <Descriptions.Item label="Maximum sensitivity for telemetry">{view.privacy_governance_runtime.evidence_policy.telemetry_max_sensitivity}</Descriptions.Item>
               <Descriptions.Item label="Digest-required sensitivities">{view.privacy_governance_runtime.evidence_policy.require_digest_for.join(", ") || "none"}</Descriptions.Item>
               <Descriptions.Item label="Metadata redaction before receipt identity"><Tag color="success">enforced</Tag></Descriptions.Item>
               <Descriptions.Item label="Storage governance before artifact write"><Tag color="success">enforced</Tag></Descriptions.Item>
@@ -175,7 +171,7 @@ export function DataGovernancePanel() {
         )}
       </Card>
 
-      <Card className="sw-card" size="small" title="Durable retention authority">
+      <Card className="sw-card" size="small" title="Recorded retention">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Policy cross-check">verified</Descriptions.Item>
           <Descriptions.Item label="Sensitivity">{view.durable_retention.sensitivity}</Descriptions.Item>
@@ -184,7 +180,7 @@ export function DataGovernancePanel() {
         </Descriptions>
       </Card>
 
-      <LifecycleDecisionCard title="Current deterministic lifecycle decision" decision={current} />
+      <LifecycleDecisionCard title="Current policy result" decision={current} />
 
       {view.recorded_decision.present ? (
         <Card className="sw-card" size="small" title="Recorded lifecycle decision">
@@ -200,13 +196,13 @@ export function DataGovernancePanel() {
       <Card className="sw-card" size="small" title="Deletion history">
         {deletion.present ? (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-            <Descriptions.Item label="Tombstone">verified</Descriptions.Item>
+            <Descriptions.Item label="Deletion record">verified</Descriptions.Item>
             <Descriptions.Item label="Deleted at">{deletion.deleted_at}</Descriptions.Item>
             <Descriptions.Item label="Policy">{deletion.policy_id}</Descriptions.Item>
             <Descriptions.Item label="Sensitivity">{deletion.sensitivity}</Descriptions.Item>
             <Descriptions.Item label="Original digest"><span className="sw-machine">{deletion.digest}</span></Descriptions.Item>
             <Descriptions.Item label="Reason">{deletion.reason}</Descriptions.Item>
-            <Descriptions.Item label="Payload retained in tombstone">no</Descriptions.Item>
+            <Descriptions.Item label="Content retained in deletion record">no</Descriptions.Item>
             <Descriptions.Item label="External-copy erasure evaluated">no</Descriptions.Item>
           </Descriptions>
         ) : (
@@ -216,7 +212,7 @@ export function DataGovernancePanel() {
 
       <Row gutter={[12, 12]}>
         <Col xs={24} lg={12}>
-          <Card className="sw-card" size="small" title="Confidentiality requirements">
+          <Card className="sw-card" size="small" title="Host encryption and TLS requirements">
             <Descriptions bordered size="small" column={1}>
               <Descriptions.Item label="Encryption at rest">{view.confidentiality_requirements.encryption_at_rest_required ? "required" : "not required by this policy"}</Descriptions.Item>
               <Descriptions.Item label="TLS">{view.confidentiality_requirements.tls_required ? "required" : "not required by this policy"}</Descriptions.Item>
@@ -225,7 +221,7 @@ export function DataGovernancePanel() {
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card className="sw-card" size="small" title="Read-only authority boundary">
+          <Card className="sw-card" size="small" title="Actions not performed by this view">
             <Descriptions bordered size="small" column={1}>
               <Descriptions.Item label="Deletion performed">no</Descriptions.Item>
               <Descriptions.Item label="Disclosure performed">no</Descriptions.Item>

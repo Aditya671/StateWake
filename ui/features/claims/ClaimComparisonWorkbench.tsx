@@ -1,5 +1,7 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -66,7 +68,9 @@ export function ClaimComparisonWorkbench({
   const [loading, setLoading] = useState(valid);
 
   useEffect(() => {
-    if (!valid) return;
+    setComparison(null);
+    setError(null);
+    if (!valid) { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     getClaimComparison(initialLeft, initialRight, controller.signal)
@@ -100,10 +104,10 @@ export function ClaimComparisonWorkbench({
         <div>
           <div className="sw-kicker">History & versions</div>
           <Typography.Title style={{ margin: "4px 0 8px" }}>
-            Candidate comparison
+            Compare reports
           </Typography.Title>
           <Typography.Paragraph type="secondary" style={{ maxWidth: 820 }}>
-            Compare two exact canonical report records. The view reports recorded differences only; it does not infer why bytes changed or assign a severity score.
+            Compare two stored reports. Differences are shown without inferring their cause or severity.
           </Typography.Paragraph>
         </div>
         <CompareForm left={initialLeft} right={initialRight} />
@@ -111,8 +115,8 @@ export function ClaimComparisonWorkbench({
           <Alert
             type="info"
             showIcon
-            message="Enter two report receipt IDs"
-            description="Both values must be lowercase 64-character receipt identities."
+            message="Enter two report IDs"
+            description="Both IDs must contain 64 lowercase hexadecimal characters (0–9, a–f)."
           />
         )}
         {loading && <Skeleton active paragraph={{ rows: 10 }} />}
@@ -120,11 +124,11 @@ export function ClaimComparisonWorkbench({
           <Alert
             type="error"
             showIcon
-            message="Comparison unavailable"
-            description={`${error.code}: ${error.message}`}
+            message={presentError(error).title}
+            description={presentError(error).description}
           />
         )}
-        {comparison && <ComparisonResult comparison={comparison} router={router} />}
+        {valid && !loading && !error && comparison && <ComparisonResult comparison={comparison} router={router} />}
       </Space>
     </AppShell>
   );
@@ -147,10 +151,10 @@ function CompareForm({ left, right }: { left: string; right: string }) {
           {(["left", "right"] as const).map((name) => (
             <Col xs={24} lg={12} key={name}>
               <Form.Item
-                label={`${name === "left" ? "Left" : "Right"} report receipt ID`}
+                label={`${name === "left" ? "Report A" : "Report B"} ID`}
                 name={name}
                 rules={[
-                  { required: true, message: "Enter a report receipt ID" },
+                  { required: true, message: "Enter a report ID" },
                   {
                     validator: (_, value: string | undefined) =>
                       value && RECORD_ID.test(value.trim())
@@ -167,7 +171,7 @@ function CompareForm({ left, right }: { left: string; right: string }) {
           ))}
         </Row>
         <Button type="primary" htmlType="submit">
-          Compare exact reports
+          Compare reports
         </Button>
       </Form>
     </Card>
@@ -187,7 +191,7 @@ function ComparisonResult({
         <Alert
           type="warning"
           showIcon
-          message="Reports are not semantically equivalent"
+          message="Reports have different evaluation scopes"
           description={`Comparison is descriptive only: ${comparison.non_equivalence_warnings.join(", ")}.`}
         />
       )}
@@ -214,16 +218,16 @@ function ComparisonResult({
                     title="Decision"
                     value={side.decision}
                     description={`Human decision: ${side.approval_status}`}
-                    eyebrow="Claim profile"
+                    eyebrow="Verification criteria"
                   />
                 </div>
                 <StateIdentityCard
-                  label="Candidate digest"
+                  label="Candidate fingerprint (SHA-256)"
                   value={side.candidate.digest}
                   tag={`${side.profile.id}@${side.profile.version}`}
                 />
                 <Descriptions size="small" column={1}>
-                  <Descriptions.Item label="Report digest">
+                  <Descriptions.Item label="Report fingerprint (SHA-256)">
                     <span className="mono sw-machine">{side.report_digest}</span>
                   </Descriptions.Item>
                   <Descriptions.Item label="Generated at">{side.generated_at}</Descriptions.Item>
@@ -239,7 +243,7 @@ function ComparisonResult({
           <Descriptions.Item label="Candidate bytes changed">
             {comparison.changes.candidate_digest_changed ? "Yes" : "No"}
           </Descriptions.Item>
-          <Descriptions.Item label="Claim decision">
+          <Descriptions.Item label="Evaluation decision">
             {comparison.changes.decision.before} → {comparison.changes.decision.after}
           </Descriptions.Item>
           <Descriptions.Item label="Verification">

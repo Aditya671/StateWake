@@ -1,5 +1,9 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
+import { StateFacet } from "@/components/StateFacet";
+
 import {
   Alert,
   Card,
@@ -23,8 +27,7 @@ import type {
 import { StateWakeApiError } from "@/lib/api/errors";
 
 function statusTag(status: string) {
-  const color = status === "reverified" ? "success" : status === "recovered" ? "processing" : "warning";
-  return <Tag color={color}>{status}</Tag>;
+  return <StateFacet value={status} />;
 }
 
 export function IncidentDetailPanel({ incidentId }: { incidentId: string }) {
@@ -93,8 +96,8 @@ export function IncidentDetailPanel({ incidentId }: { incidentId: string }) {
       <Alert
         type={error.category === "not-found" ? "warning" : "error"}
         showIcon
-        message="Incident detail is unavailable"
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -140,7 +143,7 @@ export function IncidentDetailPanel({ incidentId }: { incidentId: string }) {
         <Alert
           type="info"
           showIcon
-          message="Timeline observations do not establish causality"
+          message="Recorded event order does not prove cause"
           description="The store records when StateWake preserved lifecycle observations. Status progression and timestamps do not prove why the incident occurred."
         />
       </Card>

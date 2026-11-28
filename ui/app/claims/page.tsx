@@ -8,21 +8,19 @@ export default function ClaimsPage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Portfolio investigation</div>
+          <div className="sw-kicker">Reports</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Claim catalog
+            Reports
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 840 }}>
-            Discover canonical StateWake verification reports by recorded claim identity,
-            decision, verification, approval status, profile, and candidate. Open exact
-            reports or select two for evidence-preserving comparison.
+            Find a report by its claim, evaluation decision, verification status or candidate. Open a report or compare two.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="Discovery is bounded and evidence-backed"
-          description="The catalog verifies canonical report artifacts through the same workspace authority used by the claim workbench. It is not a reliability score, search index, or authorization surface."
+          message="About these reports"
+          description="Reports are checked against workspace records. This list is not a reliability score or permission to act."
         />
         <ClaimCatalogPanel />
       </Space>

@@ -1,5 +1,10 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
+import { assuranceLabel } from "@/lib/semantics/state";
+import { StateFacet } from "@/components/StateFacet";
+
 import {
   Alert,
   Card,
@@ -21,14 +26,7 @@ import type {
 import { StateWakeApiError } from "@/lib/api/errors";
 
 function statusTag(value: string) {
-  const color = ["verified", "reliable", "recovered", "accept", "resolved"].includes(value)
-    ? "success"
-    : ["review", "degraded", "medium"].includes(value)
-      ? "warning"
-      : value === "reject" || value === "unreliable" || value === "high"
-        ? "error"
-        : "default";
-  return <Tag color={color}>{value}</Tag>;
+  return <StateFacet value={value} />;
 }
 
 export function DecisionLineagePanel() {
@@ -72,14 +70,8 @@ export function DecisionLineagePanel() {
       <Alert
         type={unconfigured || oversized ? "warning" : "error"}
         showIcon
-        message={
-          unconfigured
-            ? "Reliability decision chain is not configured"
-            : oversized
-              ? "Reliability decision evidence exceeds the configured read limit"
-              : "Reliability decision evidence could not be verified"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -93,7 +85,7 @@ export function DecisionLineagePanel() {
       render: (value: string) => <Typography.Text className="sw-machine">{value}</Typography.Text>,
     },
     {
-      title: "Semantic role",
+      title: "Evidence role",
       dataIndex: "semantic_roles",
       key: "semantic_roles",
       render: (values: string[]) => (
@@ -110,11 +102,11 @@ export function DecisionLineagePanel() {
       ),
     },
     {
-      title: "Run reachability",
+      title: "Link to this run",
       dataIndex: "reachable_to_run",
       key: "reachable_to_run",
       width: 150,
-      render: (value: true | null) => value === true ? <Tag color="success">verified</Tag> : <Tag>not a graph node</Tag>,
+      render: (value: true | null) => value === true ? <Tag color="success">verified</Tag> : <Tag>Verification context only</Tag>,
     },
   ];
 
@@ -152,8 +144,8 @@ export function DecisionLineagePanel() {
       <Alert
         type="success"
         showIcon
-        message="Decision evidence and lineage verified"
-        description="StateWake verified the configured evidence chain, its material source digests, and provenance lineage. This establishes recorded bindings, not external factual correctness or business authorization."
+        message="Recorded evidence links verified"
+        description="StateWake checked the evidence chain, file fingerprints and source links. This does not prove external facts or authorize action."
       />
 
       <div className="sw-overview-grid">
@@ -165,7 +157,8 @@ export function DecisionLineagePanel() {
         </Card>
         <Card className="sw-card" size="small">
           <Descriptions column={1} size="small">
-            <Descriptions.Item label="Decision basis">{data.decision_basis.present ? <Tag color="success">verified</Tag> : <Tag>not bound</Tag>}</Descriptions.Item>
+            <Descriptions.Item label="Decision record">{data.decision_basis.present ? <Tag>Record linked</Tag> : <Tag>Not linked</Tag>}</Descriptions.Item>
+            <Descriptions.Item label="Preparation assurance">{data.decision_basis.present ? assuranceLabel(data.decision_basis.assurance_level) : "Not recorded"}</Descriptions.Item>
             <Descriptions.Item label="Inputs">{data.decision_inputs.length}</Descriptions.Item>
           </Descriptions>
         </Card>
@@ -177,8 +170,8 @@ export function DecisionLineagePanel() {
         </Card>
         <Card className="sw-card" size="small">
           <Descriptions column={1} size="small">
-            <Descriptions.Item label="Lineage closure"><Tag color="success">verified</Tag></Descriptions.Item>
-            <Descriptions.Item label="Bound nodes">{data.lineage.bindings.length}</Descriptions.Item>
+            <Descriptions.Item label="Required source links"><Tag color="success">verified</Tag></Descriptions.Item>
+            <Descriptions.Item label="Linked records">{data.lineage.bindings.length}</Descriptions.Item>
           </Descriptions>
         </Card>
       </div>
@@ -192,23 +185,24 @@ export function DecisionLineagePanel() {
           <Descriptions.Item label="Reliability state">{statusTag(data.chain.reliability_state)}</Descriptions.Item>
           <Descriptions.Item label="Reconciliation state">{statusTag(data.chain.reconciliation_state)}</Descriptions.Item>
           <Descriptions.Item label="Evidence references">{data.chain.evidence_count}</Descriptions.Item>
-          <Descriptions.Item label="Rationale">{data.chain.rationale_count} recorded · intentionally not exposed here</Descriptions.Item>
+          <Descriptions.Item label="Reasoning">{data.chain.rationale_count} recorded · intentionally not exposed here</Descriptions.Item>
         </Descriptions>
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Decision basis">
+      <Card className="sw-panel-card" bordered={false} title="Decision record">
         {!data.decision_basis.present ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No decision basis is bound to this chain." />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No decision record is linked to this chain." />
         ) : (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-            <Descriptions.Item label="Basis type">{data.decision_basis.basis_type}</Descriptions.Item>
-            <Descriptions.Item label="Basis ID"><span className="sw-machine">{data.decision_basis.basis_id}</span></Descriptions.Item>
+            <Descriptions.Item label="Decision record type">{data.decision_basis.basis_type}</Descriptions.Item>
+            <Descriptions.Item label="Decision record ID"><span className="sw-machine">{data.decision_basis.basis_id}</span></Descriptions.Item>
             <Descriptions.Item label="Version">{data.decision_basis.version}</Descriptions.Item>
-            <Descriptions.Item label="Basis SHA-256"><span className="sw-machine">{data.decision_basis.digest}</span></Descriptions.Item>
+            <Descriptions.Item label="Decision record SHA-256"><span className="sw-machine">{data.decision_basis.digest}</span></Descriptions.Item>
             <Descriptions.Item label="Decision">{statusTag(data.decision_basis.decision)}</Descriptions.Item>
             <Descriptions.Item label="Reliability state">{statusTag(data.decision_basis.reliability_state)}</Descriptions.Item>
-            <Descriptions.Item label="Bound inputs">{data.decision_basis.input_count}</Descriptions.Item>
-            <Descriptions.Item label="Narrative rationale">{data.decision_basis.rationale_count} recorded · omitted from this projection</Descriptions.Item>
+            <Descriptions.Item label="Linked inputs">{data.decision_basis.input_count}</Descriptions.Item>
+            <Descriptions.Item label="Preparation assurance">{assuranceLabel(data.decision_basis.assurance_level)} · not authorization</Descriptions.Item>
+            <Descriptions.Item label="Recorded reasoning">{data.decision_basis.rationale_count} recorded · omitted from this projection</Descriptions.Item>
             {data.decision_basis.policy_id ? <Descriptions.Item label="Policy ID">{data.decision_basis.policy_id}</Descriptions.Item> : null}
             {data.decision_basis.policy_version ? <Descriptions.Item label="Policy version">{data.decision_basis.policy_version}</Descriptions.Item> : null}
             {data.decision_basis.policy_digest ? <Descriptions.Item label="Policy SHA-256"><span className="sw-machine">{data.decision_basis.policy_digest}</span></Descriptions.Item> : null}
@@ -216,7 +210,7 @@ export function DecisionLineagePanel() {
         )}
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Exact decision inputs">
+      <Card className="sw-panel-card" bordered={false} title="Decision inputs">
         {data.decision_inputs.length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No decision-basis inputs are recorded." />
         ) : (
@@ -233,12 +227,12 @@ export function DecisionLineagePanel() {
           style={{ marginTop: 12 }}
           type="info"
           showIcon
-          message="Verification context is not fake graph lineage"
-          description="Some verification artifacts can legitimately influence decision verification without being representable as provenance-graph nodes. Only lineage-bound inputs receive run-reachability claims."
+          message="Some inputs provide verification context"
+          description="Only inputs linked through the evidence graph are verified as connected to this run. Other inputs can still provide verification context."
         />
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Behavioral comparison">
+      <Card className="sw-panel-card" bordered={false} title="Recorded differences">
         {!data.comparison.present ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No behavioral comparison is bound to this chain." />
         ) : (
@@ -263,7 +257,7 @@ export function DecisionLineagePanel() {
         )}
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Reconciliation and recovery">
+      <Card className="sw-panel-card" bordered={false} title="Resolving differences and recovery">
         {!data.reconciliation.present ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No discrepancy-to-reconciliation binding is recorded." />
         ) : (
@@ -288,7 +282,7 @@ export function DecisionLineagePanel() {
         ) : null}
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Provenance lineage closure">
+      <Card className="sw-panel-card" bordered={false} title="Verified source links">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} style={{ marginBottom: 12 }}>
           <Descriptions.Item label="Graph SHA-256"><span className="sw-machine">{data.lineage.provenance_graph_digest}</span></Descriptions.Item>
           <Descriptions.Item label="Closure SHA-256"><span className="sw-machine">{data.lineage.closure_digest}</span></Descriptions.Item>
@@ -305,11 +299,11 @@ export function DecisionLineagePanel() {
         />
       </Card>
 
-      <Card className="sw-panel-card" bordered={false} title="Verification and authority boundary">
+      <Card className="sw-panel-card" bordered={false} title="What was verified and what is not authorized">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Evidence chain"><Tag color="success">verified</Tag></Descriptions.Item>
-          <Descriptions.Item label="Lineage closure"><Tag color="success">verified</Tag></Descriptions.Item>
-          <Descriptions.Item label="Decision basis">{data.verification.decision_basis_verified ? <Tag color="success">verified</Tag> : <Tag>not bound</Tag>}</Descriptions.Item>
+          <Descriptions.Item label="Required source links"><Tag color="success">verified</Tag></Descriptions.Item>
+          <Descriptions.Item label="Decision record linkage">{data.verification.decision_basis_verified ? <Tag color="success">Link verified</Tag> : <Tag>not bound</Tag>}</Descriptions.Item>
           <Descriptions.Item label="Comparison">{data.verification.comparison_verified ? <Tag color="success">verified</Tag> : <Tag>not bound</Tag>}</Descriptions.Item>
           <Descriptions.Item label="Reconciliation binding">{data.verification.reconciliation_binding_verified ? <Tag color="success">verified</Tag> : <Tag>not bound</Tag>}</Descriptions.Item>
           <Descriptions.Item label="Recovery outcome">{data.verification.recovery_outcome_verified ? <Tag color="success">verified</Tag> : <Tag>not applicable</Tag>}</Descriptions.Item>

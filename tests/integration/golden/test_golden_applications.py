@@ -26,6 +26,12 @@ def test_enterprise_ai_golden_application() -> None:
     assert result.outcome_verified
     assert result.proof_bundle_verified
     assert result.tamper_rejected
+    assert result.workflow_details is not None
+    assert result.workflow_details["states"] == ["unreliable", "recovered"]
+    assert result.workflow_details["records_after_restart"] == 7
+    assert result.workflow_details["cross_run_rejected"] is True
+    assert result.workflow_details["assurance_level"] == "verified_sources"
+    assert result.workflow_details["authorization"] is False
 
 
 def test_municipal_golden_application() -> None:

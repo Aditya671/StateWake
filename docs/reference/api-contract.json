@@ -286,6 +286,16 @@
       "module": "statewake.services.reliability_claim_profile_service"
     },
     {
+      "name": "evaluate_claim_profile_with_workspace",
+      "kind": "function",
+      "module": "statewake.services.reliability_claim_profile_service"
+    },
+    {
+      "name": "evaluate_claim_profile_with_sources",
+      "kind": "function",
+      "module": "statewake.services.reliability_claim_profile_service"
+    },
+    {
       "name": "get_builtin_claim_profile",
       "kind": "function",
       "module": "statewake.services.reliability_claim_profile_service"
@@ -412,6 +422,6 @@
     }
   ],
   "contract_version": "1",
-  "package_version": "0.5.1",
+  "package_version": "0.5.2",
   "import_path": "statewake"
 }

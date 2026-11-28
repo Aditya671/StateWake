@@ -60,6 +60,8 @@ from .reliability_attestation_service import (
 from .reliability_claim_profile_service import (
     ClaimProfileEvaluation,
     evaluate_claim_profile,
+    evaluate_claim_profile_with_sources,
+    evaluate_claim_profile_with_workspace,
     get_builtin_claim_profile,
     load_claim_profile,
     write_claim_profile,
@@ -148,6 +150,8 @@ __all__ = [
     "create_signed_reliability_outcome_envelope",
     "current_reliability_state",
     "evaluate_claim_profile",
+    "evaluate_claim_profile_with_workspace",
+    "evaluate_claim_profile_with_sources",
     "export_bundle",
     "export_disclosed_bundle",
     "get_builtin_claim_profile",

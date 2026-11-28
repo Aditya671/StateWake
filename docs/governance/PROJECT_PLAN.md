@@ -6,16 +6,18 @@ Maintain a coherent, verifiable reliability infrastructure layer for AI systems 
 
 ## Current baseline
 
-**StateWake v0.5.1** is the approved current source release candidate. **v0.4.1** remains the current published Production/Stable PyPI release until v0.5.1 completes its release and publication gates. The historical GitHub v0.5.0 tag/release remains immutable at its original source revision.
+**StateWake v0.5.2** is the current source version and published PyPI and GitHub release (maintainer-confirmed). **v0.5.1** is the published predecessor. Earlier GitHub tags/releases remain immutable at their original source revisions.
 
 The completed release sequence is:
 
 1. **v0.1.1** — Production/Stable packaging promotion.
 2. **v0.2.0** — cybersecurity completion through V3 Tier 15.
-3. **v0.4.0** — Persistence & Dataset Architecture completion through Tier 15.
-4. **v0.4.1** — current published Production/Stable reliability and integration update.
-5. **v0.5.0** — historical GitHub release/tag for the operational-trust and publication-lifecycle capability line; not reused by the current candidate.
-6. **v0.5.1** — approved current patch candidate carrying the cumulative v0.5.0 capability line plus deterministic test/SDLC cleanup, CI/release orchestration hardening, cross-platform reliability fixes, production activation controls, and version-accurate registry identity; not yet published to PyPI.
+3. **v0.3.0** — historical Persistence & Dataset Architecture source release through Tier 15; external publication not established.
+4. **v0.4.0** — AI Systems Seven-Phase Roadmap completion.
+5. **v0.4.1** — prior published Production/Stable reliability and integration update.
+6. **v0.5.0** — historical GitHub release/tag for the operational-trust and publication-lifecycle capability line; not reused by later releases.
+7. **v0.5.1** — published PyPI and GitHub patch release carrying the cumulative v0.5.0 capability line plus deterministic test/SDLC cleanup, CI/release orchestration hardening, cross-platform reliability fixes, production activation controls, and version-accurate registry identity.
+8. **v0.5.2** — published PyPI and GitHub patch release carrying RCA assurance repairs, validation improvements and UI language corrections.
 
 ## Maintenance priorities
 

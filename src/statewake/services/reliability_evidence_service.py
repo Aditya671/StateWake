@@ -323,6 +323,22 @@ def verify_external_evidence_receipts(
             raise ValueError(
                 f"evidence receipt run_id is not bound to reliability run {chain.run.identity}"
             )
+        from statewake.ai_contracts.roles import PROFILE_CONTRACT_TYPES, evidence_role
+        from statewake.services.claim_contract_resolution import verify_claim_contract
+
+        contract_type = receipt.metadata.get("contract_type", "")
+        if (
+            receipt.producer_type == "statewake-integration"
+            and contract_type in PROFILE_CONTRACT_TYPES
+        ):
+            verify_claim_contract(
+                evidence_ref,
+                receipt,
+                content,
+                run_id=chain.run.identity,
+                role=evidence_role(contract_type),
+                provenance=chain.provenance,
+            )
         if receipt.provenance_ref is not None:
             if receipt.provenance_ref.kind != "provenance":
                 raise ValueError(

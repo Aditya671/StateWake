@@ -8,10 +8,12 @@ export default function WorkspacePage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Workspace</div>
-          <Title style={{ margin: "4px 0 8px" }}>Workspace Operations</Title>
+          <div className="sw-kicker">StateWake</div>
+          <Title style={{ margin: "4px 0 8px" }}>
+            Workspace
+          </Title>
           <Paragraph type="secondary" style={{ maxWidth: 800 }}>
-            Inspect durable workspace integrity, storage, records, lifecycle, exports, and current operational limits through a genuinely read-only SQLite connection.
+            Check stored records, storage, integrity and backup information.
           </Paragraph>
         </div>
         <WorkspaceOperationsPanel />

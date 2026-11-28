@@ -1,7 +1,12 @@
 "use client";
 
+import { presentError } from "@/lib/semantics/errors";
+
+import { StateFacet } from "@/components/StateFacet";
+
 import {
   Alert,
+  AutoComplete,
   Button,
   Card,
   Checkbox,
@@ -52,13 +57,12 @@ function normalizeFilters(values: CatalogFilters): CatalogFilters {
 }
 
 function decisionTag(decision: string) {
-  const color = decision === "accept" ? "success" : decision === "reject" ? "error" : "warning";
-  return <Tag color={color}>{decision}</Tag>;
+  return <StateFacet value={decision} />;
 }
 
 function reportStatus(item: ClaimCatalogItem) {
-  if (!item.verified) return <Tag color="warning">unverified</Tag>;
-  return <Tag color="success">verified</Tag>;
+  if (!item.verified) return <StateFacet value="unverified" />;
+  return <StateFacet value="verified" />;
 }
 
 function CatalogCard({
@@ -97,7 +101,7 @@ function CatalogCard({
           Captured {item.captured_at} · missing evidence {item.evidence.missing} · failed checks {item.checks.failed}
         </Typography.Text>
         <Button type="link" style={{ paddingInline: 0 }} onClick={onOpen}>
-          Open workbench
+          Open report
         </Button>
       </Space>
     </Card>
@@ -235,7 +239,7 @@ export function ClaimCatalogPanel() {
 
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
-      <Card className="sw-card" size="small" title="Discover verification reports">
+      <Card className="sw-card" size="small" title="Search reports">
         <Form<CatalogFilters>
           form={form}
           layout="vertical"
@@ -254,14 +258,14 @@ export function ClaimCatalogPanel() {
               >
                 <Input
                   allowClear
-                  placeholder="Claim, profile, candidate, decision, approval status"
+                  placeholder="Claim, criteria, candidate, decision or approval status"
                   autoComplete="off"
                 />
               </Form.Item>
             </Col>
             <Col xs={12} md={8} lg={4}>
               <Form.Item label="Decision" name="decision" rules={[{ max: 256 }]}>
-                <Input allowClear placeholder="review" autoComplete="off" />
+                <AutoComplete allowClear placeholder="Choose or enter an exact decision" options={[{ value: "accept", label: "Accept" }, { value: "accepted", label: "Accepted" }, { value: "review", label: "Needs review" }, { value: "reject", label: "Reject" }, { value: "rejected", label: "Rejected" }, { value: "accepted_with_limitations", label: "Accepted with limitations" }, { value: "requires_reverification", label: "Verify again" }]} />
               </Form.Item>
             </Col>
             <Col xs={12} md={8} lg={4}>
@@ -288,13 +292,13 @@ export function ClaimCatalogPanel() {
               </Form.Item>
             </Col>
             <Col xs={24} lg={12}>
-              <Form.Item label="Profile ID" name="profileId" rules={[{ max: 256 }]}>
-                <Input allowClear autoComplete="off" placeholder="rag_answer_verified.v1" />
+              <Form.Item label="Verification criteria ID" name="profileId" rules={[{ max: 256 }]}>
+                <Input allowClear autoComplete="off" placeholder="Exact verification criteria ID" />
               </Form.Item>
             </Col>
             <Col xs={24} lg={12}>
               <Form.Item label="Candidate ID" name="candidateId" rules={[{ max: 256 }]}>
-                <Input allowClear autoComplete="off" placeholder="Exact recorded candidate identity" />
+                <Input allowClear autoComplete="off" placeholder="Exact candidate ID" />
               </Form.Item>
             </Col>
           </Row>
@@ -302,7 +306,7 @@ export function ClaimCatalogPanel() {
             <Button type="primary" htmlType="submit">Apply filters</Button>
             <Button onClick={reset}>Clear</Button>
             <Button disabled={selected.length !== 2} onClick={compare}>
-              Compare selected ({selected.length}/2)
+              Compare selected reports ({selected.length}/2)
             </Button>
           </Space>
         </Form>
@@ -313,12 +317,12 @@ export function ClaimCatalogPanel() {
         <Alert
           type="error"
           showIcon
-          message="Claim catalog unavailable"
-          description={`${error.code}: ${error.message}`}
+          message={presentError(error).title}
+          description={presentError(error).description}
         />
       )}
       {!loading && !error && catalog && catalog.scope.total_reports === 0 && (
-        <Empty description="No canonical verification reports are present in this workspace." />
+        <Empty description="No reports found in this workspace." />
       )}
       {!loading && !error && catalog && catalog.scope.total_reports > 0 && catalog.items.length === 0 && (
         <Empty

@@ -8,19 +8,19 @@ export default function DataGovernancePage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Data governance</div>
+          <div className="sw-kicker">StateWake</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Data Governance, Retention, Disclosure & Deletion Investigation
+            Data governance
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 940 }}>
-            Reconstruct one workspace-controlled object&apos;s lifecycle from the existing StateWake policy contract, durable retention/legal-hold metadata, deterministic lifecycle decision, and payload-free deletion tombstone.
+            See storage, sharing, retention, legal hold and deletion records for the configured item.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="Read-only lifecycle reconstruction, not a deletion or compliance control plane"
-          description="Retention expiry, legal hold, disclosure eligibility, encryption/TLS requirements, and deletion history are displayed as separate facts. This page does not delete data, disclose data, verify host encryption/TLS, or prove erasure of copies outside StateWake's managed boundary."
+          message="Read-only data history"
+          description="This view cannot delete or disclose data, verify host encryption or TLS, or prove erasure of external copies."
         />
         <DataGovernancePanel />
       </Space>

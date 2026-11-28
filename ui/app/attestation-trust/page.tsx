@@ -8,19 +8,19 @@ export default function AttestationTrustPage() {
     <AppShell>
       <Space direction="vertical" size={20} style={{ width: "100%" }}>
         <div>
-          <div className="sw-kicker">Operate · Cryptographic trust</div>
+          <div className="sw-kicker">StateWake</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Attestation Trust & Key Lifecycle Investigation
+            Signatures &amp; trust
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 920 }}>
-            Inspect the integrity of recorded reliability attestations, authenticate the configured current trust-state snapshot when an independent authority store is available, and distinguish active, revoked, superseded, untrusted, and unresolved signing-key references.
+            Check recorded attestations, signing evidence and key status.
           </Paragraph>
         </div>
         <Alert
           type="info"
           showIcon
-          message="Attestation integrity, signer authentication, current trust, and historical validity are separate questions"
-          description="The canonical attestation store records signing-key references but not signed-envelope bytes. This page therefore does not claim attestation-signature authenticity or reconstruct historical key status that StateWake did not persist."
+          message="Signature verification and current trust are separate"
+          description="Older records may lack signing evidence. Where recorded, signing bindings can be verified against the recorded trust state. Current key status and an externally trusted event timestamp are separate."
         />
         <AttestationTrustPanel />
       </Space>

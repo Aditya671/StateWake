@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from statewake.ai_contracts.base import canonical_json_bytes, sha256_hex
+from statewake.ai_contracts.roles import evidence_role
 from statewake.domain.evidence import EvidenceItem
 from statewake.domain.reliability_evidence import EvidenceReference
 from statewake.utils.json_support import JsonObject, require_object, require_value
@@ -57,10 +58,15 @@ class ContractCaptureResult:
         if captured_at.tzinfo is None or captured_at.utcoffset() is None:
             raise ValueError("captured_at must be timezone-aware UTC")
         captured_at = captured_at.astimezone(UTC)
-        # The result exposes a mutable JSON payload for compatibility. Never
-        # persist bytes that no longer match the evidence issued at capture.
+        # Preserve the payload-integrity error for mutations after capture.
         if sha256_hex(canonical_json_bytes(self.payload)) != self.digest:
             raise ValueError("captured contract payload digest mismatch")
+        if (
+            self.payload.get("producer_id") != producer_id
+            or self.payload.get("run_id") != run_id
+            or self.payload.get("contract_type") != contract_type
+        ):
+            raise ValueError("captured contract receipt identity mismatch")
         return workspace.ingest(
             canonical_json_bytes(self.payload),
             producer_type="statewake-integration",
@@ -146,10 +152,7 @@ def profile_evidence_reference(result: ContractCaptureResult) -> EvidenceReferen
     underlying contract payload or evidence ID.
     """
     contract_type = str(result.evidence.metadata.get("contract_type", "unknown"))
-    profile_kind = {
-        "prompt": "prompt_evidence",
-        "retrieval": "retrieval_evidence",
-    }.get(contract_type, contract_type)
+    profile_kind = evidence_role(contract_type)
     return EvidenceReference(
         kind=f"ai-contract:{profile_kind}",
         identity=result.evidence.evidence_id,

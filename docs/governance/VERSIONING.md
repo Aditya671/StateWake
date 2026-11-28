@@ -2,26 +2,28 @@
 
 ## Current package version
 
-**StateWake source: `v0.5.1`**
+**StateWake source: `v0.5.2`**
 
-The exact `v0.5.1` version is approved for the current candidate. The current published Production/Stable PyPI baseline remains `v0.4.1`. GitHub already contains an immutable historical `v0.5.0` tag/release at an earlier source revision; that tag is retained as history and must not be moved, deleted, or reused.
+The current source version and published baseline on PyPI and GitHub are `v0.5.2` (maintainer-confirmed). `v0.5.1` is the published predecessor and the earlier GitHub `v0.5.0` tag/release remains immutable history. Published versions and tags must not be moved, deleted or reused for later changes.
 
 The public release sequence is:
 
 - `v0.1.1` — Production/Stable packaging promotion of the v0.1.0 public package baseline.
 - `v0.2.0` — cybersecurity capability release completing the V1/V2/V3 security progression through V3 Tier 15.
+- `v0.3.0` — historical Persistence & Dataset Architecture source release through Tier 15; external publication not established.
 - `v0.4.0` — AI Systems Seven-Phase Roadmap release completing AI evidence contracts, claim profiles, reports, workspace guarantees, integrations, release trust, and comparative validation.
-- `v0.4.1` — current published Production/Stable PyPI reliability, native-integration, and assurance-consistency update.
+- `v0.4.1` — prior published Production/Stable PyPI reliability, native-integration, and assurance-consistency update.
 - `v0.5.0` — historical GitHub release/tag for the operational-trust and publication-lifecycle capability line.
-- `v0.5.1` — approved current patch candidate carrying the cumulative v0.5.0 capability line plus post-tag reliability, CI, release-orchestration, production-readiness, and version-identity hardening.
+- `v0.5.1` — published PyPI and GitHub patch release carrying the cumulative v0.5.0 capability line plus post-tag reliability, CI, release-orchestration, production-readiness, and version-identity hardening.
+- `v0.5.2` — published PyPI and GitHub RCA repair, validation and UI improvement release.
 
-Historical implementation identifiers remain provenance and do not override these public package versions. The published v0.4.1 package remains the public PyPI baseline until v0.5.1 completes external CI, release verification, protected-environment authorization, and registry publication.
+Historical implementation identifiers remain provenance and do not override these public package versions. The published v0.5.2 package is the current public baseline. Future publications require their own external CI, release verification, protected-environment authorization and registry reconciliation.
 
 ## Version sources of truth
 
 The package version is defined in `pyproject.toml` and exposed as `statewake.__version__`. `uv.lock` must resolve the same project version. Active API/reference documentation, current release notes, UI source-line labels, and release guidance must identify the same current version.
 
-The public API contract version remains `1` because v0.5.1 is a backward-compatible patch release and does not introduce an incompatible Python API, data-contract, HTTP API, or serialization break.
+The public API contract version remains `1`. The v0.5.2 release preserves existing artifact formats and structural APIs, adds two typed evaluators, and intentionally rejects previously incorrectly accepted evidence. Consumers must respect the explicit assurance level and updated decision semantics. Additive interfaces normally merit a MINOR under this policy; the explicitly authorized pre-1.0 patch designation covers the bounded reliability/security repair and does not claim all behavior is unchanged.
 
 ## Semantic versioning policy
 
@@ -36,6 +38,8 @@ The public API contract version remains `1` because v0.5.1 is a backward-compati
 
 `v0.2.0` is a minor release because it introduces the completed cybersecurity capability set and additional security-facing public surfaces without changing the public contract version.
 
+`v0.3.0` is the historical minor source release completing the Persistence & Dataset Architecture through Tier 15 while preserving public contract version 1.
+
 `v0.4.0` is a minor release because it introduces the completed StateWake AI Systems Seven-Phase Roadmap while preserving existing public contracts.
 
 `v0.4.1` is the published patch release for cumulative compatible changes after v0.4.0. Its changelog includes native SDK integration surfaces, an explicit pre-1.0 versioning exception retained for the published release.
@@ -43,6 +47,8 @@ The public API contract version remains `1` because v0.5.1 is a backward-compati
 `v0.5.0` records the historical GitHub operational-trust release boundary. The current source advanced beyond that immutable tag before production PyPI publication.
 
 `v0.5.1` is a patch because the post-tag changes are backward-compatible reliability fixes and release/CI hardening: deterministic test cleanup, read-only SDLC verification, platform corrections, immutable-artifact publication orchestration, production-activation controls, and version-accurate registry transport identity. No public API contract bump is required.
+
+`v0.5.2` is the explicitly authorized patch designation for the evidence attribution, canonical role, typed verification, and decision assurance corrections, with additive interfaces and tighter negative-case semantics as documented in the release notes. Existing artifacts retain their historical digests.
 
 ## Release discipline
 

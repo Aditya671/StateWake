@@ -22,8 +22,6 @@ from scripts.testing.run_real_world_scenarios import (  # noqa: E402
 )
 from statewake import IntegrationContext, StateWakeClient  # noqa: E402
 from statewake.sdk import (  # noqa: E402
-    AgentEvidenceAdapter,
-    AgentRunEvidence,
     IdentityConflictError,
     WebhookEvent,
     WebhookEvidenceAdapter,
@@ -42,6 +40,7 @@ class GoldenResult:
     proof_bundle_verified: bool
     tamper_rejected: bool
     injected_failure: str
+    workflow_details: dict[str, object] | None = None
 
 
 def scenario(scenario_id: str) -> Scenario:
@@ -97,38 +96,25 @@ def run_payment() -> GoldenResult:
         )
 
 
-def run_enterprise_ai() -> GoldenResult:
-    """Run the AI producer, reference-only agent adapter, and reliability lifecycle."""
-    with TemporaryDirectory() as directory:
-        root = Path(directory)
-        client = StateWakeClient.for_root(
-            IntegrationContext("golden-enterprise-ai", run_id="ai-run"),
-            root=root / "sdk",
-        )
-        evidence = AgentRunEvidence(
-            run_id="ai-run",
-            model_id="enterprise-model@2026.09",
-            prompt_ref="sha256:prompt-demo-001",
-            retrieval_ref="sha256:retrieval-policy-v5",
-            tool_call_ref="sha256:policy-search",
-            tool_result_ref="sha256:source-resolver-result",
-            output_ref="sha256:answer-demo-001",
-            evaluator_ref="sha256:evaluator-demo-001",
-        )
-        receipt = AgentEvidenceAdapter(client).ingest(
-            evidence, captured_at=datetime.now(UTC)
-        )
-        result = run_scenario(scenario("enterprise-rag"))
-        return GoldenResult(
-            "enterprise-ai-reliability",
-            "enterprise-rag",
-            receipt.receipt_id,
-            bool(result["chain_verified"]),
-            bool(result["outcome_verified"]),
-            bool(result["proof_bundle_verified"]),
-            bool(result["tamper_rejected"]),
-            "stale retrieval is represented by the existing behavioral-evidence path",
-        )
+def run_enterprise_ai(root: Path | None = None) -> GoldenResult:
+    """Run an actual offline host workflow with receipt-backed proof and recovery."""
+    from examples.golden.enterprise_workflow import run_workflow
+
+    if root is None:
+        with TemporaryDirectory() as directory:
+            return run_enterprise_ai(Path(directory))
+    result = run_workflow(root)
+    return GoldenResult(
+        "enterprise-ai-reliability",
+        "enterprise-rag",
+        str(result["receipt_id"]),
+        bool(result["chain_verified"]),
+        bool(result["outcome_verified"]),
+        bool(result["proof_bundle_verified"]),
+        bool(result["tamper_rejected"]),
+        "local policy corpus unavailable; persisted failure followed by independently verified retry",
+        result,
+    )
 
 
 def run_municipal() -> GoldenResult:

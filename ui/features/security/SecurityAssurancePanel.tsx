@@ -1,5 +1,11 @@
 "use client";
 
+import { StateFacet } from "@/components/StateFacet";
+
+import { stateFacetPresentation } from "@/lib/semantics/state";
+
+import { presentError } from "@/lib/semantics/errors";
+
 import {
   Alert,
   Button,
@@ -45,10 +51,7 @@ function recordKey(item: SecurityAuditItemView) {
 }
 
 function eventTag(event: SecurityAuditItemView["event"]) {
-  if (event === "request_admitted") return <Tag color="success">request admitted</Tag>;
-  if (event === "authentication_failed") return <Tag color="error">authentication failed</Tag>;
-  if (event === "authorization_denied") return <Tag color="error">authorization denied</Tag>;
-  return <Tag color="warning">request rejected</Tag>;
+  return <StateFacet value={event} />;
 }
 
 export function SecurityAssurancePanel() {
@@ -147,25 +150,15 @@ export function SecurityAssurancePanel() {
       <Alert
         type={unconfigured ? "warning" : "error"}
         showIcon
-        message={
-          unconfigured
-            ? "Security assurance evidence is not configured"
-            : runtimeInvalid
-              ? "Runtime-containment configuration evidence is invalid"
-              : runtimeOversized
-                ? "Runtime-containment configuration exceeds the configured read boundary"
-                : auditOversized
-                  ? "Deployment security audit exceeds the configured read boundary"
-                  : "Security assurance evidence is unavailable"
-        }
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
   if (view === null) return <Empty description="No security assurance view is available." />;
 
   const noEvents = view.observations.recorded_event_count === 0;
-  const eventOptions = view.aggregates.by_event.map((item) => ({ value: item.event, label: `${item.event} (${item.count})` }));
+  const eventOptions = view.aggregates.by_event.map((item) => ({ value: item.event, label: `${stateFacetPresentation(item.event).label} (${item.count})` }));
   const operationOptions = view.aggregates.by_operation.map((item) => ({ value: item.operation, label: `${item.operation} (${item.count})` }));
   const reasonOptions = view.aggregates.by_reason.map((item) => ({ value: item.reason, label: `${item.reason} (${item.count})` }));
   const methodOptions = view.aggregates.by_method.map((item) => ({ value: item.method, label: `${item.method} (${item.count})` }));
@@ -190,28 +183,28 @@ export function SecurityAssurancePanel() {
       <Row gutter={[12, 12]}>
         <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Recorded events" value={view.observations.recorded_event_count} /></Card></Col>
         <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Authentication failures" value={view.observations.authentication_failed_count} /></Card></Col>
-        <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Authorization denials" value={view.observations.authorization_denied_count} /></Card></Col>
-        <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Admitted requests" value={view.observations.request_admitted_count} /></Card></Col>
+        <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Access denied" value={view.observations.authorization_denied_count} /></Card></Col>
+        <Col xs={24} md={6}><Card className="sw-card" size="small"><Statistic title="Requests admitted" value={view.observations.request_admitted_count} /></Card></Col>
       </Row>
 
-      <Card className="sw-card" size="small" title="Audit source boundary">
+      <Card className="sw-card" size="small" title="Audit source information">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Audit source configured">{view.source.configured ? "yes" : "no"}</Descriptions.Item>
           <Descriptions.Item label="Audit file observed">{view.source.exists ? "yes" : "no"}</Descriptions.Item>
           <Descriptions.Item label="Chain integrity">{view.source.chain_integrity}</Descriptions.Item>
-          <Descriptions.Item label="Journal bytes">{view.source.byte_size}</Descriptions.Item>
-          <Descriptions.Item label="Read limit bytes">{view.source.read_limit_bytes}</Descriptions.Item>
+          <Descriptions.Item label="Journal size (bytes)">{view.source.byte_size}</Descriptions.Item>
+          <Descriptions.Item label="Maximum data read (bytes)">{view.source.read_limit_bytes}</Descriptions.Item>
           <Descriptions.Item label="Record limit">{view.source.record_limit}</Descriptions.Item>
           <Descriptions.Item label="Source path exposed">no</Descriptions.Item>
         </Descriptions>
       </Card>
 
-      <Card className="sw-card" size="small" title="Verification runtime containment">
+      <Card className="sw-card" size="small" title="Recorded service limits">
         {!view.runtime_containment.snapshot_observed ? (
           <Alert
             type="info"
             showIcon
-            message="Effective verification-service containment configuration is not observed"
+            message="Service configuration not recorded"
             description="No runtime snapshot was explicitly supplied to this read API. Repository defaults are not presented as active deployment configuration."
           />
         ) : (
@@ -219,14 +212,14 @@ export function SecurityAssurancePanel() {
             <Alert
               type="info"
               showIcon
-              message="Effective VerificationServiceConfig snapshot verified"
+              message="Recorded service configuration verified"
               description="This snapshot was emitted when the verification application was constructed. It proves the recorded configuration digest, not current process liveness or host-level isolation."
               style={{ marginBottom: 12 }}
             />
             <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
               <Descriptions.Item label="Recorded at">{view.runtime_containment.recorded_at_utc}</Descriptions.Item>
               <Descriptions.Item label="Configuration digest"><span className="sw-machine">{view.runtime_containment.configuration_digest}</span></Descriptions.Item>
-              <Descriptions.Item label="Request body ceiling">{view.runtime_containment.verification_service.max_request_bytes} bytes</Descriptions.Item>
+              <Descriptions.Item label="Maximum request size">{view.runtime_containment.verification_service.max_request_bytes} bytes</Descriptions.Item>
               <Descriptions.Item label="Read-only">yes</Descriptions.Item>
               <Descriptions.Item label="HTTPS required">{view.runtime_containment.verification_service.require_https ? "yes" : "no"}</Descriptions.Item>
               <Descriptions.Item label="Insecure HTTP explicitly allowed">{view.runtime_containment.verification_service.allow_insecure_http ? "yes" : "no"}</Descriptions.Item>
@@ -234,7 +227,7 @@ export function SecurityAssurancePanel() {
               <Descriptions.Item label="Artifact root paths exposed">no</Descriptions.Item>
             </Descriptions>
 
-            <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Configured containment limits</Typography.Text>
+            <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Configured limits</Typography.Text>
             <Descriptions bordered size="small" column={{ xs: 1, md: 2 }} style={{ marginTop: 8 }}>
               <Descriptions.Item label="Input bytes">{view.runtime_containment.limits.max_input_bytes}</Descriptions.Item>
               <Descriptions.Item label="JSON depth">{view.runtime_containment.limits.max_json_depth}</Descriptions.Item>
@@ -249,13 +242,13 @@ export function SecurityAssurancePanel() {
               <Descriptions.Item label="Temporary bytes">{view.runtime_containment.limits.max_temporary_bytes}</Descriptions.Item>
             </Descriptions>
 
-            <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Enforcement boundary</Typography.Text>
+            <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Which limits are enforced</Typography.Text>
             <Row gutter={[12, 12]} style={{ marginTop: 8 }}>
               <Col xs={24} lg={12}>
                 <Alert
                   type="success"
                   showIcon
-                  message="Verification-service enforced"
+                  message="Enforced by the verification service"
                   description="Request-body bytes plus bounded JSON input size, nesting depth, node count, and string/key byte size are wired to the active verification-service request boundary."
                 />
               </Col>
@@ -263,7 +256,7 @@ export function SecurityAssurancePanel() {
                 <Alert
                   type="warning"
                   showIcon
-                  message="Configured does not mean service-enforced"
+                  message="Configured limits are not necessarily enforced"
                   description="Archive limits are domain controls but are not wired to this service's custom runtime limits. Graph-node, cooperative deadline, concurrency, and temporary-byte values are configuration/policy ceilings and are not claimed as active verification-service enforcement."
                 />
               </Col>
@@ -272,11 +265,11 @@ export function SecurityAssurancePanel() {
         )}
       </Card>
 
-      <Card className="sw-card" size="small" title="Deployment-security contract boundary">
+      <Card className="sw-card" size="small" title="Deployment security requirements">
         <Alert
           type="info"
           showIcon
-          message="StateWake does not persist a canonical live deployment-configuration snapshot"
+          message="Live deployment configuration is not verified"
           description="The contract below describes what the repository expects. It is not evidence that the current host configured those providers correctly."
           style={{ marginBottom: 12 }}
         />
@@ -292,13 +285,13 @@ export function SecurityAssurancePanel() {
         <Space wrap style={{ marginTop: 8 }}>
           {view.deployment_boundary.protected_operations.map((item) => <Tag key={item}>{item}</Tag>)}
         </Space>
-        <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Host/deployment responsibilities not verified by this view</Typography.Text>
+        <Typography.Text strong style={{ display: "block", marginTop: 16 }}>Host security checks not performed here</Typography.Text>
         <Space wrap style={{ marginTop: 8 }}>
           {view.deployment_boundary.host_responsibilities.map((item) => <Tag key={item}>{item}</Tag>)}
         </Space>
       </Card>
 
-      <Card className="sw-card" size="small" title="Recorded security-event investigation">
+      <Card className="sw-card" size="small" title="Find security events">
         <Form<SecurityFilters>
           form={form}
           layout={screens.lg ? "inline" : "vertical"}
@@ -368,7 +361,7 @@ export function SecurityAssurancePanel() {
         <Col xs={24} lg={12}>
           <Card className="sw-card" size="small" title="Events by outcome">
             {view.aggregates.by_event.length === 0 ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} /> : (
-              <Table rowKey="event" size="small" pagination={false} dataSource={view.aggregates.by_event} columns={[{ title: "Event", dataIndex: "event", key: "event" }, { title: "Count", dataIndex: "count", key: "count", width: 90 }]} />
+              <Table rowKey="event" size="small" pagination={false} dataSource={view.aggregates.by_event} columns={[{ title: "Event", dataIndex: "event", key: "event", render: (value: string) => stateFacetPresentation(value).label }, { title: "Count", dataIndex: "count", key: "count", width: 90 }]} />
             )}
           </Card>
         </Col>
@@ -381,9 +374,9 @@ export function SecurityAssurancePanel() {
         </Col>
       </Row>
 
-      <Card className="sw-card" size="small" title="Selected audit record">
+      <Card className="sw-card" size="small" title="Security event details">
         {selected === null ? (
-          <Typography.Text type="secondary">Select one recorded event to inspect the exact privacy-safe audit fields.</Typography.Text>
+          <Typography.Text type="secondary">Select a recorded event to see the available details.</Typography.Text>
         ) : (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Sequence">{selected.sequence}</Descriptions.Item>

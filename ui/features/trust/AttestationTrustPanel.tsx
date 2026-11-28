@@ -1,5 +1,11 @@
 "use client";
 
+import { stateFacetPresentation } from "@/lib/semantics/state";
+
+import { presentError } from "@/lib/semantics/errors";
+
+import { StateFacet } from "@/components/StateFacet";
+
 import {
   Alert,
   Button,
@@ -40,8 +46,7 @@ interface TrustFilters {
 const DEFAULT_PAGE_SIZE = 25;
 
 function statusTag(status: string) {
-  const color = status === "active" ? "success" : status === "revoked" ? "error" : status === "superseded" ? "warning" : "default";
-  return <Tag color={color}>{status}</Tag>;
+  return <StateFacet value={status} />;
 }
 
 function trustedText(value: boolean | null) {
@@ -117,8 +122,8 @@ export function AttestationTrustPanel() {
         key: "attestation_id",
         render: (value: string) => <Typography.Text className="sw-machine">{value}</Typography.Text>,
       },
-      { title: "Decision", dataIndex: "decision", key: "decision", width: 100, render: (value: string) => <Tag>{value}</Tag> },
-      { title: "Reliability", dataIndex: "reliability_state", key: "reliability_state", width: 120 },
+      { title: "Decision", dataIndex: "decision", key: "decision", width: 100, render: (value: string) => <StateFacet value={value} /> },
+      { title: "Reliability", dataIndex: "reliability_state", key: "reliability_state", width: 120, render: (value: string) => <StateFacet value={value} /> },
       {
         title: "Signed binding",
         key: "signed_binding",
@@ -158,8 +163,8 @@ export function AttestationTrustPanel() {
       <Alert
         type={unconfigured ? "warning" : "error"}
         showIcon
-        message={unconfigured ? "Attestation trust sources are not configured" : "Attestation trust evidence is unavailable"}
-        description={error.message}
+        message={presentError(error).title}
+        description={presentError(error).description}
       />
     );
   }
@@ -202,18 +207,18 @@ export function AttestationTrustPanel() {
 
       <Row gutter={[12, 12]}>
         <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Attestations" value={view.summary.total_attestations} /></Card></Col>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Signed envelopes" value={view.summary.signed_envelope_records} /></Card></Col>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Verified bindings" value={view.summary.verified_signed_bindings} /></Card></Col>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Revoked refs" value={view.summary.revoked_key_references} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Signed records" value={view.summary.signed_envelope_records} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Verified signing bindings" value={view.summary.verified_signed_bindings} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Revoked key references" value={view.summary.revoked_key_references} /></Card></Col>
       </Row>
       <Row gutter={[12, 12]}>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="History states" value={history.state_count} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Recorded trust states" value={history.state_count} /></Card></Col>
         <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Lifecycle transitions" value={history.transitions.length} /></Card></Col>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Historically observed refs" value={view.summary.historically_observed_key_references} /></Card></Col>
-        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Ever-active refs" value={view.summary.historically_active_key_references} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Key references in history" value={view.summary.historically_observed_key_references} /></Card></Col>
+        <Col xs={12} lg={6}><Card className="sw-card" size="small"><Statistic title="Previously active key references" value={view.summary.historically_active_key_references} /></Card></Col>
       </Row>
 
-      <Card className="sw-card" size="small" title="Trust authority boundary">
+      <Card className="sw-card" size="small" title="Trust verification details">
         <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label="Attestation chain integrity">{view.sources.attestation_store.chain_integrity}</Descriptions.Item>
           <Descriptions.Item label="Attestation-store bytes">{view.sources.attestation_store.byte_size}</Descriptions.Item>
@@ -229,7 +234,7 @@ export function AttestationTrustPanel() {
           <Descriptions.Item label="History bytes">{history.byte_size}</Descriptions.Item>
           <Descriptions.Item label="Raw authority keys exposed">no</Descriptions.Item>
           <Descriptions.Item label="Signed bindings recorded">{view.sources.attestation_store.signed_binding_count}</Descriptions.Item>
-          <Descriptions.Item label="Signed attestation envelopes available">{view.summary.signed_envelope_records} canonical binding{view.summary.signed_envelope_records === 1 ? "" : "s"}</Descriptions.Item>
+          <Descriptions.Item label="Signed records available">{view.summary.signed_envelope_records} canonical binding{view.summary.signed_envelope_records === 1 ? "" : "s"}</Descriptions.Item>
           <Descriptions.Item label="Trusted event timestamp reconstructed">no — signing context does not provide an external trusted timestamp for occurred_at</Descriptions.Item>
         </Descriptions>
       </Card>
@@ -255,7 +260,7 @@ export function AttestationTrustPanel() {
         )}
       </Card>
 
-      <Card className="sw-card" size="small" title="Authenticated trust migration history">
+      <Card className="sw-card" size="small" title="Verified trust history">
         {!history.lifecycle_authoritative ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No authenticated canonical trust history is available for lifecycle reconstruction." />
         ) : history.transitions.length === 0 ? (
@@ -296,15 +301,15 @@ export function AttestationTrustPanel() {
         )}
       </Card>
 
-      <Card className="sw-card" size="small" title="Attestation investigation">
+      <Card className="sw-card" size="small" title="Find attestations">
         <Form<TrustFilters>
           form={form}
           layout={screens.lg ? "inline" : "vertical"}
           onFinish={(values) => { setFilters(values); setOffset(0); setSelected(null); }}
         >
-          <Form.Item name="decision" label="Decision"><Select allowClear options={["accept", "review", "reject"].map((value) => ({ value, label: value }))} style={{ minWidth: 130 }} /></Form.Item>
-          <Form.Item name="reliabilityState" label="Reliability"><Select allowClear options={["reliable", "degraded", "unreliable", "recovered"].map((value) => ({ value, label: value }))} style={{ minWidth: 150 }} /></Form.Item>
-          <Form.Item name="keyStatus" label="Key status"><Select allowClear options={["active", "revoked", "superseded", "untrusted", "unsigned", "trust-state-unauthenticated", "trust-state-unconfigured"].map((value) => ({ value, label: value }))} style={{ minWidth: 210 }} /></Form.Item>
+          <Form.Item name="decision" label="Decision"><Select allowClear options={["accept", "review", "reject"].map((value) => ({ value, label: stateFacetPresentation(value).label }))} style={{ minWidth: 130 }} /></Form.Item>
+          <Form.Item name="reliabilityState" label="Reliability"><Select allowClear options={["reliable", "degraded", "unreliable", "recovered"].map((value) => ({ value, label: stateFacetPresentation(value).label }))} style={{ minWidth: 150 }} /></Form.Item>
+          <Form.Item name="keyStatus" label="Key status"><Select allowClear options={["active", "revoked", "superseded", "untrusted", "unsigned", "trust-state-unauthenticated", "trust-state-unconfigured"].map((value) => ({ value, label: stateFacetPresentation(value).label }))} style={{ minWidth: 210 }} /></Form.Item>
           <Form.Item name="text" label="Search"><Input allowClear maxLength={200} placeholder="ID, subject, actor, key ref" /></Form.Item>
           <Form.Item><Space><Button type="primary" htmlType="submit">Apply</Button><Button onClick={() => { form.resetFields(); setFilters({}); setOffset(0); setSelected(null); }}>Clear</Button></Space></Form.Item>
         </Form>
@@ -340,9 +345,9 @@ export function AttestationTrustPanel() {
         />
       </Card>
 
-      <Card className="sw-card" size="small" title="Selected attestation trust context">
+      <Card className="sw-card" size="small" title="Attestation details">
         {selected === null ? (
-          <Typography.Text type="secondary">Select an attestation to inspect its recorded key reference and current authenticated trust context.</Typography.Text>
+          <Typography.Text type="secondary">Select an attestation to see the recorded signing key and current trust information.</Typography.Text>
         ) : (
           <Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
             <Descriptions.Item label="Attestation"><span className="sw-machine">{selected.attestation_id}</span></Descriptions.Item>
@@ -361,14 +366,14 @@ export function AttestationTrustPanel() {
             <Descriptions.Item label="Ever observed active">{observedText(selected.key_context.historical_context.ever_observed_active)}</Descriptions.Item>
             <Descriptions.Item label="Historical statuses">{selected.key_context.historical_context.observed_statuses.length ? selected.key_context.historical_context.observed_statuses.map(statusTag) : "not established"}</Descriptions.Item>
             <Descriptions.Item label="Observed history versions">{selected.key_context.historical_context.first_observed_version === null ? "not established" : `${selected.key_context.historical_context.first_observed_version} → ${selected.key_context.historical_context.last_observed_version}`}</Descriptions.Item>
-            <Descriptions.Item label="Signed envelope">{selected.signature_envelope_recorded ? "recorded" : "not recorded"}</Descriptions.Item>
-            <Descriptions.Item label="Signing context verification">{selected.signing_trust_context.authentication.authenticated === true ? <Tag color="success">verified</Tag> : <Tag>{selected.signing_trust_context.authentication.status}</Tag>}</Descriptions.Item>
+            <Descriptions.Item label="Signed record">{selected.signature_envelope_recorded ? "recorded" : "not recorded"}</Descriptions.Item>
+            <Descriptions.Item label="Signing-time trust verification">{selected.signing_trust_context.authentication.authenticated === true ? <Tag color="success">verified</Tag> : <Tag>{selected.signing_trust_context.authentication.status}</Tag>}</Descriptions.Item>
             <Descriptions.Item label="Bound trust-state version">{selected.signing_trust_context.trust_state_version ?? "not recorded"}</Descriptions.Item>
             <Descriptions.Item label="Bound trust-state digest"><span className="sw-machine">{selected.signing_trust_context.trust_state_digest ?? "not recorded"}</span></Descriptions.Item>
             <Descriptions.Item label="Bound signing-key digest"><span className="sw-machine">{selected.signing_trust_context.signing_key_digest ?? "not recorded"}</span></Descriptions.Item>
             <Descriptions.Item label="Bound authority key"><span className="sw-machine">{selected.signing_trust_context.authority_key_id ?? "not recorded"}</span></Descriptions.Item>
             <Descriptions.Item label="Bound authority-key digest"><span className="sw-machine">{selected.signing_trust_context.authority_key_digest ?? "not recorded"}</span></Descriptions.Item>
-            <Descriptions.Item label="Signing-time key status">{selected.signing_trust_context.signing_time_key_status ?? "not verified"}</Descriptions.Item>
+            <Descriptions.Item label="Recorded signing-time key status">{selected.signing_trust_context.signing_time_key_status ?? "not verified"}</Descriptions.Item>
             <Descriptions.Item label="Trusted event timestamp">not recorded — the signature binds occurred_at as data but does not provide an external trusted timestamp</Descriptions.Item>
             <Descriptions.Item label="Attestation digest"><span className="sw-machine">{selected.attestation_digest}</span></Descriptions.Item>
             <Descriptions.Item label="Previous attestation digest"><span className="sw-machine">{selected.previous_digest}</span></Descriptions.Item>

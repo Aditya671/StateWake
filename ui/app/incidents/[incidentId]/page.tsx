@@ -15,11 +15,10 @@ export default async function IncidentDetailPage({
         <div>
           <div className="sw-kicker">Investigate · Incident detail</div>
           <Title style={{ margin: "4px 0 8px" }}>
-            Incident reconstruction
+            Incident details
           </Title>
           <Paragraph type="secondary" style={{ maxWidth: 860 }}>
-            Reconstruct recorded lifecycle, preserved evidence references, affected state,
-            recovery, and post-recovery verification for one deterministic incident identity.
+            See recorded events, preserved evidence, recovery and follow-up verification for this incident.
           </Paragraph>
         </div>
         <IncidentDetailPanel incidentId={incidentId} />

@@ -1,6 +1,6 @@
 # StateWake Public API Contract
 
-**Package version:** `v0.5.1`
+**Package version:** `v0.5.2`
 
 **Public API contract version:** `1`
 
@@ -54,7 +54,9 @@ stable. The top-level import path is the stable path.
 | `ReliabilityStateSnapshot` | type | Public | Current reliability-state snapshot. |
 | `ReliabilityStateTransition` | type | Public | Immutable state transition and digest binding. |
 | `ReliabilityClaimProfile` | type | Public | Bounded claim requirements. |
-| `ClaimProfileEvaluation` | type | Public | Explainable claim-profile result. |
+| `ClaimProfileEvaluation` | type | Public | Explainable claim-profile result including bounded `assurance_level`. |
+| `evaluate_claim_profile_with_workspace` | function | Public | Resolve required AI evidence against same-run workspace receipts and typed payloads. |
+| `evaluate_claim_profile_with_sources` | function | Public | Verify portable local sources and required AI contract receipt bindings. |
 | `ReliabilityVerificationReport` | type | Public | Structured verification result. |
 | `ReliabilityFailureEvent` | type | Public | Operational failure event payload. |
 | `NullReliabilityFailureHook` | type | Public | No-op failure hook implementation. |
@@ -96,7 +98,7 @@ stable. The top-level import path is the stable path.
 | `create_trust_checkpoint` | function | Public | Construct a signed trust checkpoint. |
 | `compare_local_tip` | function | Public | Compare a checkpoint with local history tip/count. |
 | `ensure_checkpoint_sequence` | function | Public | Validate checkpoint continuity. |
-| `__version__` | constant | Compatibility constant | Current package version; `v0.5.1`. |
+| `__version__` | constant | Compatibility constant | Current package version; `v0.5.2`. |
 | `__public_api_contract_version__` | constant | Compatibility constant | Current public API contract version; `1`. |
 
 ## Error contract

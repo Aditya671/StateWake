@@ -111,6 +111,8 @@ class ValidationCaseResult:
     false_positive: bool
     profile_satisfied: bool | None
     notes: tuple[str, ...]
+    observed_alerts: tuple[FaultKind, ...] | None = None
+    executed_checks: tuple[str, ...] | None = None
 
     @property
     def missing_properties(self) -> tuple[str, ...]:
@@ -131,6 +133,16 @@ class ValidationCaseResult:
             "false_positive": self.false_positive,
             "profile_satisfied": self.profile_satisfied,
             "notes": list(self.notes),
+            **(
+                {"observed_alerts": list(self.observed_alerts)}
+                if self.observed_alerts is not None
+                else {}
+            ),
+            **(
+                {"executed_checks": list(self.executed_checks)}
+                if self.executed_checks is not None
+                else {}
+            ),
         }
 
 
@@ -149,7 +161,7 @@ class StudyMetrics:
 
     @property
     def verification_coverage(self) -> float:
-        """Return independently checkable target properties divided by targets."""
+        """Return declared checkability, not the proportion of executed checks."""
         if self.target_property_count == 0:
             return 0.0
         return self.checkable_property_count / self.target_property_count

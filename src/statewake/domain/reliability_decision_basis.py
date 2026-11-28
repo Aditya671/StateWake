@@ -49,6 +49,7 @@ class ReliabilityDecisionBasis:
     policy_version: str | None = None
     policy_digest: str | None = None
     digest: str = ""
+    assurance_level: str | None = None
 
     def __post_init__(self) -> None:
         """Validate and normalize the initialized object state."""
@@ -92,6 +93,8 @@ class ReliabilityDecisionBasis:
             raise ValueError("policy_id must not be blank when provided.")
         if self.policy_version is not None and not self.policy_version.strip():
             raise ValueError("policy_version must not be blank when provided.")
+        if self.assurance_level not in {None, "structural", "workspace_contracts"}:
+            raise ValueError("unsupported decision basis assurance level.")
         computed = self.computed_digest()
         if self.digest and self.digest != computed:
             raise ValueError("reliability decision basis digest mismatch.")
@@ -100,6 +103,11 @@ class ReliabilityDecisionBasis:
     def payload(self) -> dict[str, Any]:
         """Return the canonical payload represented by this object."""
         return {
+            **(
+                {"assurance_level": self.assurance_level}
+                if self.assurance_level is not None
+                else {}
+            ),
             "format_version": self.format_version,
             "basis_type": self.basis_type,
             "basis_id": self.basis_id,
@@ -145,4 +153,7 @@ class ReliabilityDecisionBasis:
             if payload.get("policy_digest") is None
             else str(payload["policy_digest"]),
             digest=str(payload.get("digest", "")),
+            assurance_level=None
+            if payload.get("assurance_level") is None
+            else str(payload["assurance_level"]),
         )
