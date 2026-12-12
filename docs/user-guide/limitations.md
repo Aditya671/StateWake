@@ -1,6 +1,6 @@
 # StateWake Limitations
 
-This page is part of the public product experience. It states the boundaries of the current v0.5.2 release and what remains the responsibility of an integrating system. Publication does not establish that every integration, deployment or qualification gate has been independently verified.
+This page is part of the public product experience. It states the boundaries of the v0.5.3 security release and what remains the responsibility of an integrating system. Publication does not establish that every integration, deployment or qualification gate has been independently verified.
 
 ## Verification does not prove truth
 

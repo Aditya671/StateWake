@@ -1,6 +1,6 @@
 # StateWake UI — evidence inspection, operational trust, review, and scoped approval
 
-This optional UI extends the StateWake v0.5.2 human-inspection surface, originally designed from the v0.4.0 UI package, without becoming a second verifier, identity provider, or publication control plane.
+This optional UI extends the StateWake v0.5.3 human-inspection surface, originally designed from the v0.4.0 UI package, without becoming a second verifier, identity provider, or publication control plane.
 
 Implemented tasks:
 
@@ -225,6 +225,6 @@ The projection distinguishes **lineage-bound material inputs** from **verificati
 `/data-governance` reads `STATEWAKE_UI_DATA_LIFECYCLE_CONTEXT` and the already-configured workspace. The explicit context supplies the full existing `DataLifecyclePolicy`; the server then cross-checks it against the durable retention row, legal hold, deterministic lifecycle replay, and any payload-free deletion tombstone. The workspace remains the durable lifecycle authority. Optionally, `STATEWAKE_UI_PRIVACY_GOVERNANCE_SNAPSHOT` may point to a service-emitted `privacy-governance-runtime.v1` snapshot; the server digest-verifies that bounded local artifact and projects only policy identities, counts, sensitivity ceilings, and explicit enforcement boundaries. Missing snapshot evidence is shown as not observed rather than inferred from defaults. Regex patterns, replacement values, local paths, arbitrary evidence metadata, and artifact bytes are never sent to the browser. The page does not delete or disclose data, modify legal hold, prove external-copy erasure, claim live telemetry binding, scan opaque artifact content, or claim that encryption-at-rest/TLS requirements are satisfied by the host.
 
 
-## User-facing vocabulary (v0.5.2)
+## User-facing vocabulary (v0.5.3)
 
 The UI uses task-oriented navigation: Overview, Reports, Incidents, Evidence capture, Security audit, Security decisions, Access checks, Data governance, Signatures & trust, Reliability proofs, Decision history & evidence, Release verification, Test results and Workspace. Report details separate evaluation, verification and reviews & approvals. Report IDs, API keys, exact fingerprints, original JSON/Markdown and scoped approval requirements are unchanged. Preparation assurance is shown separately from proof linkage: Structure checked only, Stored evidence checked, or Proof sources verified. Missing responses are not empty results, and a publication record is not a publication permission. Error messages use the service's structured categories and codes without exposing raw transport details.

@@ -2,9 +2,9 @@
 
 ## Current package version
 
-**StateWake source: `v0.5.2`**
+**StateWake source: `v0.5.3` (security release)**
 
-The current source version and published baseline on PyPI and GitHub are `v0.5.2` (maintainer-confirmed). `v0.5.1` is the published predecessor and the earlier GitHub `v0.5.0` tag/release remains immutable history. Published versions and tags must not be moved, deleted or reused for later changes.
+The current source is v0.5.3. Its published predecessor is v0.5.2 (maintainer-confirmed). See the [release readiness record](RELEASE_READINESS.md) for confirmed PyPI and GitHub publication status. Published releases and tags must not be moved, deleted or reused.
 
 The public release sequence is:
 
@@ -16,8 +16,9 @@ The public release sequence is:
 - `v0.5.0` — historical GitHub release/tag for the operational-trust and publication-lifecycle capability line.
 - `v0.5.1` — published PyPI and GitHub patch release carrying the cumulative v0.5.0 capability line plus post-tag reliability, CI, release-orchestration, production-readiness, and version-identity hardening.
 - `v0.5.2` — published PyPI and GitHub RCA repair, validation and UI improvement release.
+- `v0.5.3` — security dependency remediation and expanded dependency audit coverage.
 
-Historical implementation identifiers remain provenance and do not override these public package versions. The published v0.5.2 package is the current public baseline. Future publications require their own external CI, release verification, protected-environment authorization and registry reconciliation.
+Historical implementation identifiers remain provenance and do not override these public package versions. The published v0.5.2 package is the predecessor of the v0.5.3 source line. Future publications require their own external CI, release verification, protected-environment authorization and registry reconciliation.
 
 ## Version sources of truth
 
@@ -49,6 +50,8 @@ The public API contract version remains `1`. The v0.5.2 release preserves existi
 `v0.5.1` is a patch because the post-tag changes are backward-compatible reliability fixes and release/CI hardening: deterministic test cleanup, read-only SDLC verification, platform corrections, immutable-artifact publication orchestration, production-activation controls, and version-accurate registry transport identity. No public API contract bump is required.
 
 `v0.5.2` is the explicitly authorized patch designation for the evidence attribution, canonical role, typed verification, and decision assurance corrections, with additive interfaces and tighter negative-case semantics as documented in the release notes. Existing artifacts retain their historical digests.
+
+`v0.5.3` is intended as a PATCH for the dependency security repair, subject to confirming compatibility across the supported Python and operating-system matrix. It does not change the public API contract version or authorize publication.
 
 ## Release discipline
 

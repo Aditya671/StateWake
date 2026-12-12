@@ -160,6 +160,33 @@ class OpenTelemetryTests(unittest.TestCase):
         self.assertEqual(extracted_span.get_span_context().trace_id, 1)
         self.assertEqual(extracted_span.get_span_context().span_id, 2)
 
+    def test_trace_context_preserves_state_and_rejects_malformed_parent(self) -> None:
+        """Protect valid W3C propagation and invalid-parent rejection across upgrades."""
+        from opentelemetry import trace
+        from opentelemetry.context import Context, attach, detach
+
+        token = attach(Context())
+        try:
+            carrier = {
+                "traceparent": "00-00000000000000000000000000000001-0000000000000002-01",
+                "tracestate": "vendor=value,other=second",
+            }
+            valid = trace.get_current_span(
+                extract_trace_context(carrier)
+            ).get_span_context()
+            self.assertTrue(valid.is_valid)
+            self.assertEqual(valid.trace_id, 1)
+            self.assertEqual(valid.span_id, 2)
+            self.assertEqual(valid.trace_state.get("vendor"), "value")
+            self.assertEqual(valid.trace_state.get("other"), "second")
+            bad = {**carrier, "traceparent": "not-a-trace-parent"}
+            invalid = trace.get_current_span(
+                extract_trace_context(bad)
+            ).get_span_context()
+            self.assertFalse(invalid.is_valid)
+        finally:
+            detach(token)
+
 
 if __name__ == "__main__":
     unittest.main()

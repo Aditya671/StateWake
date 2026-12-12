@@ -2,9 +2,9 @@
 
 ## Current position
 
-**Current source: v0.5.2. Current published PyPI and GitHub release: v0.5.2. Published predecessor: v0.5.1. Earlier GitHub release: v0.5.0.**
+**Current source: v0.5.3 security release. Published predecessor: v0.5.2.** See the [release readiness record](RELEASE_READINESS.md) for publication status.
 
-The release sequence records packaging stabilization at v0.1.1, cybersecurity completion at v0.2.0, the historical v0.3.0 Persistence & Dataset source release and AI Systems Seven-Phase Roadmap completion at v0.4.0, the v0.4.1 reliability/integration update, the v0.5.0 GitHub operational-trust release, and the v0.5.1 PyPI and GitHub reliability and release-hardening update. The v0.5.2 patch line is the current published PyPI and GitHub release, as confirmed by the maintainer.
+The release sequence records packaging stabilization at v0.1.1, cybersecurity completion at v0.2.0, the historical v0.3.0 Persistence & Dataset source release and AI Systems Seven-Phase Roadmap completion at v0.4.0, the v0.4.1 reliability/integration update, the v0.5.0 GitHub operational-trust release, and the v0.5.1 PyPI and GitHub reliability and release-hardening update. The v0.5.2 patch line is the published predecessor of v0.5.3.
 
 ## Completed product progression
 
@@ -17,6 +17,7 @@ v0.4.1  →  Production/Stable reliability, integration, and assurance update
 v0.5.0  →  Historical GitHub operational-trust release/tag
 v0.5.1  →  Published PyPI and GitHub reliability/release-hardening patch
 v0.5.2  →  Published RCA assurance repair, validation and UI improvement release
+v0.5.3  →  Security dependency repair and expanded dependency audit coverage
 ```
 
 The underlying reliability lifecycle remains:

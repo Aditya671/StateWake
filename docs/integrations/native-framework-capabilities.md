@@ -1,6 +1,6 @@
-# Native framework capabilities - v0.5.2
+# Native framework capabilities - v0.5.3
 
-StateWake v0.5.2 is the current source package version and published PyPI and GitHub release (maintainer-confirmed). Publication is distinct from qualification of native integrations on a particular host. Native SDK integrations are optional extras declared in `pyproject.toml`; install the frameworks that your application uses.
+StateWake v0.5.3 includes the dependency security update. Native SDK integrations are optional extras declared in `pyproject.toml`. The OpenTelemetry SDK is pinned to the matching API release. The five native integration exercises passed locally with the upgraded dependencies; external host and platform qualification remain distinct.
 
 ## Installation
 
@@ -73,4 +73,4 @@ assert not sink.failures
   remain `UNRUN-ENV` here because those packages are absent. Fake native
   callback protocol tests exercise the implemented StateWake behavior but do
   not establish compatibility with all SDK releases.
-- No `pyright` gate is added; StateWake v0.5.2 uses **mypy**.
+- No `pyright` gate is added; StateWake v0.5.3 uses **mypy**.
