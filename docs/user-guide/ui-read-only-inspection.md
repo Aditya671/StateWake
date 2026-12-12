@@ -127,6 +127,6 @@ A browser-rendered success state is never authority by itself. The displayed rep
 The browser must not be used to infer factual correctness, signer authenticity, human publication approval, or permission to execute a side effect unless separate StateWake evidence explicitly establishes that bounded claim.
 
 
-## User-facing vocabulary (v0.5.2)
+## User-facing vocabulary (v0.5.3)
 
 The UI uses task-oriented navigation: Overview, Reports, Incidents, Evidence capture, Security audit, Security decisions, Access checks, Data governance, Signatures & trust, Reliability proofs, Decision history & evidence, Release verification, Test results and Workspace. Report details separate evaluation, verification and reviews & approvals. Report IDs, API keys, exact fingerprints, original JSON/Markdown and scoped approval requirements are unchanged. Preparation assurance is shown separately from proof linkage: Structure checked only, Stored evidence checked, or Proof sources verified. Missing responses are not empty results, and a publication record is not a publication permission. Error messages use the service's structured categories and codes without exposing raw transport details.

@@ -6,7 +6,7 @@ Maintain a coherent, verifiable reliability infrastructure layer for AI systems 
 
 ## Current baseline
 
-**StateWake v0.5.2** is the current source version and published PyPI and GitHub release (maintainer-confirmed). **v0.5.1** is the published predecessor. Earlier GitHub tags/releases remain immutable at their original source revisions.
+**StateWake v0.5.3** is the security release line. **v0.5.2** is its published predecessor; prior release identities remain immutable. See the [release readiness record](RELEASE_READINESS.md) for publication and qualification status.
 
 The completed release sequence is:
 
@@ -18,6 +18,7 @@ The completed release sequence is:
 6. **v0.5.0** — historical GitHub release/tag for the operational-trust and publication-lifecycle capability line; not reused by later releases.
 7. **v0.5.1** — published PyPI and GitHub patch release carrying the cumulative v0.5.0 capability line plus deterministic test/SDLC cleanup, CI/release orchestration hardening, cross-platform reliability fixes, production activation controls, and version-accurate registry identity.
 8. **v0.5.2** — published PyPI and GitHub patch release carrying RCA assurance repairs, validation improvements and UI language corrections.
+9. **v0.5.3** — security dependency remediation and expanded dependency audit coverage.
 
 ## Maintenance priorities
 

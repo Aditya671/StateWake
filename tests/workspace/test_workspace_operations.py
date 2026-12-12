@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -159,3 +160,42 @@ def test_schema_v1_workspace_remains_reopen_compatible(tmp_path: Path) -> None:
         assert report.status == "healthy"
     finally:
         reopened.close()
+
+
+def _process_lock_attempt(path: str, result: object) -> None:
+    """Exercise the public workspace lock from a separately spawned process."""
+    try:
+        with WorkspaceOperationLock(Path(path), timeout=0.2):
+            result.put("acquired")  # type: ignore[attr-defined]
+    except TimeoutError:
+        result.put("timed_out")  # type: ignore[attr-defined]
+
+
+def test_workspace_operation_lock_process_timeout_and_exception_release(
+    tmp_path: Path,
+) -> None:
+    """A contending process cannot enter, and exceptional exit releases the lock."""
+    path = tmp_path / "workspace.operations.lock"
+    context = multiprocessing.get_context("spawn")
+
+    def attempt() -> str:
+        queue = context.Queue()
+        process = context.Process(target=_process_lock_attempt, args=(str(path), queue))
+        process.start()
+        try:
+            result = queue.get(timeout=20)
+            process.join(timeout=10)
+            assert process.exitcode == 0
+            return str(result)
+        finally:
+            if process.is_alive():
+                process.terminate()
+                process.join(timeout=10)
+            queue.close()
+            queue.join_thread()
+
+    with pytest.raises(RuntimeError, match="operation aborted"):
+        with WorkspaceOperationLock(path):
+            assert attempt() == "timed_out"
+            raise RuntimeError("operation aborted")
+    assert attempt() == "acquired"

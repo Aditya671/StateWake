@@ -2,9 +2,11 @@
 
 ## Source and public release versions
 
-**Current source version: StateWake v0.5.2**
+**StateWake v0.5.3 — Security release**
 
-**Current published public release (PyPI and GitHub): StateWake v0.5.2**
+**Release pages:** [PyPI](https://pypi.org/project/statewake-ai/0.5.3/) and [GitHub](https://github.com/Aditya671/StateWake/releases/tag/v0.5.3).
+
+**Published predecessor:** StateWake v0.5.2. See the [release readiness record](../governance/RELEASE_READINESS.md) for confirmed publication status.
 
 PyPI maturity classifier: `Development Status :: 5 - Production/Stable`.
 
@@ -24,10 +26,11 @@ The public release sequence represented by this repository includes:
 - **v0.5.0** — historical GitHub operational-trust tag/release at its original source revision; it is not reused.
 - **v0.5.1** — published PyPI and GitHub patch release for operational trust and release hardening.
 - **v0.5.2** — published PyPI and GitHub patch release carrying RCA evidence-contract and assurance corrections, improved validation and UI presentation.
+- **v0.5.3** — dependency security remediation and expanded dependency audit coverage.
 
 ## Current scope
 
-The published v0.5.2 release carries forward the v0.4.1 reliability, integration and workspace updates, cumulative v0.5.0 operational-trust capabilities and v0.5.1 cross-platform and publication hardening, together with v0.5.2 evidence assurance, validation and UI improvements. The workspace provides durable operational indexing, historical query/projection, tabular and portable exports, lifecycle/retention orchestration, integrity verification, analytical access, backend abstraction, and production workspace operations. Publication is maintainer-confirmed; exact remote artifact identity and individual governance checks are separate evidence.
+The v0.5.3 release carries forward the v0.4.1 reliability, integration and workspace updates, cumulative v0.5.0 operational-trust capabilities and v0.5.1 cross-platform and publication hardening, together with v0.5.2 evidence assurance, validation and UI improvements. The workspace provides durable operational indexing, historical query/projection, tabular and portable exports, lifecycle/retention orchestration, integrity verification, analytical access, backend abstraction, and production workspace operations. The v0.5.3 release adds the targeted dependency security update. Publication and exact remote artifact identity are separate from local qualification; consult the release readiness record.
 
 ## Release boundary for future versions
 

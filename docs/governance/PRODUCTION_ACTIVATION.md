@@ -6,10 +6,10 @@ This document separates source-level release evidence from live GitHub/PyPI acti
 
 ## Current boundary
 
-- Package source version and current published PyPI and GitHub release are `v0.5.2` (maintainer-confirmed).
-- The published predecessor is `v0.5.1`; GitHub also retains the earlier immutable `v0.5.0` release. Do not move, delete or reuse any published tag or version, including v0.5.2.
+- Package source version is `v0.5.3`, the security release line. See the [release readiness record](RELEASE_READINESS.md) for the confirmed publication boundary.
+- The release line's published predecessor is `v0.5.2` (whose predecessor is `v0.5.1`); GitHub also retains the earlier immutable `v0.5.0` release. Do not move, delete or reuse any published tag or version, including v0.5.2.
 - The v0.5.2 PATCH designation was explicitly authorized for the RCA repairs; stricter evidence admission, decision semantics and additive assurance APIs are documented in the release notes. No persisted artifact format migration is intended.
-- Publication is recorded as completed on both platforms. Exact remote approval, registry receipt and artifact identity are not independently established here. Future tag creation, GitHub Release creation, TestPyPI/PyPI publication and reconciliation require separate authorization.
+- Publication of v0.5.2 was maintainer-confirmed on both platforms. Publication of v0.5.3 is not independently established; exact remote approval, registry receipt and artifact identity are separate evidence. Tag creation, GitHub Release creation, TestPyPI/PyPI publication and reconciliation require separate authorization.
 
 ## Required live GitHub activation sequence for a future release
 

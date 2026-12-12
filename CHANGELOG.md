@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.5.3] - Security release
+
+Release pages: [PyPI](https://pypi.org/project/statewake-ai/0.5.3/) and [GitHub](https://github.com/Aditya671/StateWake/releases/tag/v0.5.3). See the [release notes](docs/releases/v0.5.3/RELEASE_NOTES.md) for the scope and qualification record.
+
+### Security
+
+- Target `filelock==4.5.0` and `opentelemetry-api==1.45.3` to remediate the dependency advisories identified by the v0.5.2 release audit; retain unrelated dependency versions.
+- Align the optional OpenTelemetry SDK at 1.45.3 and its semantic-conventions resolution at 0.66b3.
+- Add cross-process workspace-lock timeout/release and trace-context regression coverage.
+- Audit the exact wheel's base runtime, combined integration extras and audit-tool environment independently; keep all audit failures blocking.
+- Preserve public API contract 1, published artifact identities and prior release records. Local compatibility and security-baseline checks were completed on the preceding source snapshot. Fresh online vulnerability audits and external release verification remain separate required gates.
+
 ## [v0.5.2] - Published release (PyPI and GitHub)
 
 Published patch release based on the v0.5.1 RCA repair. Publication on PyPI and GitHub is confirmed by the maintainer. See the [v0.5.2 release notes](docs/releases/v0.5.2/RELEASE_NOTES.md). Existing tags and distributions remain immutable.

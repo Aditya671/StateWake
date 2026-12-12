@@ -422,6 +422,6 @@
     }
   ],
   "contract_version": "1",
-  "package_version": "0.5.2",
+  "package_version": "0.5.3",
   "import_path": "statewake"
 }

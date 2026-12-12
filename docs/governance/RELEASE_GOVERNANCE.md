@@ -1,6 +1,6 @@
 # Release Governance Contract
 
-Python 3.14 is deliberately outside the current StateWake v0.5.2 source compatibility matrix; supported Python remains 3.11, 3.12, and 3.13.
+Python 3.14 is deliberately outside the current StateWake v0.5.3 source compatibility matrix; supported Python remains 3.11, 3.12, and 3.13.
 
 This document defines the repository-side release gates for future StateWake public developer packages. The current v0.5.2 publication on PyPI and GitHub is recorded in the release notes on maintainer confirmation. That documentation record is not a canonical registry receipt or proof of any individual publication control. These gates do not authorize a new release or replacement of a published version; publication remains a separate approval decision.
 
@@ -22,7 +22,7 @@ The release workflow builds the wheel and source distribution once. The resultin
 1. records SHA-256 checksums;
 2. installs the exact built wheel in clean Python 3.11/3.12/3.13 consumers;
 3. exercises supported public imports and the CLI;
-4. runs dependency auditing against the installed wheel and its declared dependencies;
+4. runs separate blocking dependency audits against the exact installed wheel, the wheel with combined integration extras, and the auditing-tool environment;
 5. produces a CycloneDX JSON SBOM;
 6. records GitHub build provenance attestation for the built distributions.
 

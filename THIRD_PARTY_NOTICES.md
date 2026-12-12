@@ -9,8 +9,8 @@ StateWake does **not** vendor the source code of these Python dependencies into 
 | Dependency | Version | License | Source |
 | --- | --- | --- | --- |
 | PyNaCl | 1.6.2 | Apache-2.0 | https://pypi.org/project/PyNaCl/1.6.2/ |
-| opentelemetry-api | 1.44.0 | Apache-2.0 | https://pypi.org/project/opentelemetry-api/1.44.0/ |
-| filelock | 3.32.4 | MIT | https://pypi.org/project/filelock/3.32.4/ |
+| opentelemetry-api | 1.45.3 | Apache-2.0 | https://pypi.org/project/opentelemetry-api/1.45.3/ |
+| filelock | 4.5.0 | MIT | https://pypi.org/project/filelock/4.5.0/ |
 
 ## Transitive runtime dependencies
 

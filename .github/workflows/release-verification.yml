@@ -215,6 +215,23 @@ jobs:
           test -d "$runtime_site"
           printf 'site=%s\n' "$runtime_site" >> "$GITHUB_OUTPUT"
 
+      - name: Install exact wheel with integrations in isolated environment
+        id: integrations-install
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          mkdir -p audit-evidence
+          integrations_env="$RUNNER_TEMP/statewake-audit-integrations"
+          python -m venv --without-pip "$integrations_env"
+          wheel="$(find dist -name '*.whl' -print -quit)"
+          test -n "$wheel"
+          python -m pip --python "$integrations_env/bin/python" install "${wheel}[integrations]"
+          python -m pip --python "$integrations_env/bin/python" check
+          python -m pip --python "$integrations_env/bin/python" list --format=json > audit-evidence/integrations-packages.json
+          integrations_site="$("$integrations_env/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+          test -d "$integrations_site"
+          printf 'site=%s\n' "$integrations_site" >> "$GITHUB_OUTPUT"
+
       - name: Install pinned audit tool in runner environment
         id: audit-install
         if: ${{ !cancelled() }}
@@ -231,6 +248,13 @@ jobs:
           RUNTIME_SITE: ${{ steps.runtime-install.outputs.site }}
         run: pip-audit --path "$RUNTIME_SITE" --format=json --output=audit-evidence/pip-audit.json
 
+      - name: Audit installed integration dependencies
+        id: integrations-audit
+        if: ${{ !cancelled() && steps.integrations-install.outcome == 'success' && steps.audit-install.outcome == 'success' }}
+        env:
+          INTEGRATIONS_SITE: ${{ steps.integrations-install.outputs.site }}
+        run: pip-audit --path "$INTEGRATIONS_SITE" --format=json --output=audit-evidence/pip-audit-integrations.json
+
       - name: Audit runner and audit-tool dependencies separately
         if: ${{ !cancelled() && steps.audit-install.outcome == 'success' }}
         run: pip-audit --format=json --output=audit-evidence/pip-audit-tooling.json
@@ -239,7 +263,7 @@ jobs:
         if: ${{ always() }}
         shell: bash
         run: |
-          for report in audit-evidence/pip-audit.json audit-evidence/pip-audit-tooling.json; do
+          for report in audit-evidence/pip-audit.json audit-evidence/pip-audit-integrations.json audit-evidence/pip-audit-tooling.json; do
             if [ -f "$report" ]; then
               printf '\n=== %s ===\n' "$report"
               python -m json.tool "$report"
